@@ -34,20 +34,6 @@ export function Home() {
                 {t.hero.ready}
               </Link>
             </div>
-            <dl className="hero-stats">
-              <div>
-                <dt>600+</dt>
-                <dd>{t.hero.stat1}</dd>
-              </div>
-              <div>
-                <dt>2 h</dt>
-                <dd>{t.hero.stat2}</dd>
-              </div>
-              <div>
-                <dt>7 d</dt>
-                <dd>{t.hero.stat3}</dd>
-              </div>
-            </dl>
           </div>
           <div className="hero-visual" aria-hidden="true">
             <div className="orbit orbit-1" />

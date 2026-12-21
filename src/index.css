@@ -434,26 +434,6 @@ svg {
   gap: 12px;
   margin: 30px 0 40px;
 }
-.hero-stats {
-  display: flex;
-  gap: 40px;
-  margin: 0;
-}
-.hero-stats div {
-  display: flex;
-  flex-direction: column-reverse;
-}
-.hero-stats dt {
-  font-family: var(--font-display);
-  font-size: 38px;
-  font-weight: 700;
-  line-height: 1;
-}
-.hero-stats dd {
-  margin: 0 0 6px;
-  font-size: 13px;
-  color: var(--muted);
-}
 .hero-visual {
   position: relative;
   aspect-ratio: 1;
@@ -1687,12 +1667,6 @@ svg {
   .chip {
     padding: 4px 8px;
     font-size: 10px;
-  }
-  .hero-stats {
-    gap: 24px;
-  }
-  .hero-stats dt {
-    font-size: 30px;
   }
   .section-head {
     flex-direction: column;

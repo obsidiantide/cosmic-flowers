@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useT } from '../i18n'
-import { uid, useStore } from '../store'
+import { uid, useStore, waLink } from '../store'
 import { Clock, Insta, Mail, Phone, Pin, Whatsapp } from '../components/Icons'
 
 export function Contact() {
@@ -14,6 +14,8 @@ export function Contact() {
     e.preventDefault()
     if (!form.name.trim() || !form.message.trim()) return
     addMessage({ id: uid(), createdAt: Date.now(), ...form })
+    const text = [form.message, '', form.name, form.phone].filter((x, i) => i === 1 || x).join('\n')
+    window.open(waLink(settings.whatsapp, text), '_blank', 'noopener')
     setForm({ name: '', phone: '', message: '' })
     setSent(true)
   }
