@@ -6,11 +6,11 @@
   --text: #1b1633;
   --muted: #6c6788;
   --line: #e4ddf2;
-  --accent: #7b5cff;
+  --accent: #2f22b8;
   --accent-2: #ff6fae;
   --accent-3: #ffcf6e;
   --accent-ink: #ffffff;
-  --grad: linear-gradient(120deg, #7b5cff 0%, #c05cff 45%, #ff6fae 100%);
+  --grad: linear-gradient(120deg, #22169a 0%, #3d2fd6 50%, #7a63ff 100%);
   --shadow: 0 20px 50px -24px rgba(60, 30, 140, 0.35);
   --shadow-sm: 0 8px 24px -16px rgba(60, 30, 140, 0.4);
   --star: #6b5bd6;
@@ -28,11 +28,12 @@
   --text: #f1edff;
   --muted: #a6a0c8;
   --line: #2b2550;
-  --accent: #9a80ff;
+  --accent: #8c7dff;
   --accent-2: #ff7eb6;
   --shadow: 0 20px 60px -24px rgba(0, 0, 0, 0.8);
   --shadow-sm: 0 8px 24px -16px rgba(0, 0, 0, 0.8);
   --star: #ffffff;
+  --grad: linear-gradient(120deg, #3527c8 0%, #5a48f0 50%, #8f7cff 100%);
   color-scheme: dark;
 }
 
@@ -183,7 +184,7 @@ svg {
 .btn-primary {
   background: var(--grad);
   color: #fff;
-  box-shadow: 0 14px 30px -14px rgba(123, 92, 255, 0.8);
+  box-shadow: 0 14px 30px -14px rgba(47, 34, 184, 0.8);
 }
 .btn-ghost {
   border-color: var(--line);
@@ -267,7 +268,7 @@ svg {
 
 /* topbar + header */
 .topbar {
-  background: #120e26;
+  background: #0e0b33;
   color: #e7e2ff;
   font-size: 13px;
 }
@@ -390,7 +391,7 @@ svg {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(600px 400px at 85% 30%, rgba(123, 92, 255, 0.22), transparent 70%),
+    radial-gradient(600px 400px at 85% 30%, rgba(58, 43, 208, 0.22), transparent 70%),
     radial-gradient(500px 360px at 60% 85%, rgba(255, 111, 174, 0.18), transparent 70%);
   pointer-events: none;
 }
@@ -818,8 +819,8 @@ svg {
   color: #fff;
   background:
     radial-gradient(400px 260px at 85% 20%, rgba(255, 111, 174, 0.45), transparent 70%),
-    radial-gradient(500px 300px at 10% 100%, rgba(123, 92, 255, 0.55), transparent 70%),
-    #120e26;
+    radial-gradient(500px 300px at 10% 100%, rgba(58, 43, 208, 0.55), transparent 70%),
+    #0e0b33;
 }
 .cta-stars {
   position: absolute;
@@ -1401,7 +1402,7 @@ svg {
 .footer {
   margin-top: 40px;
   padding: 70px 0 30px;
-  background: #0d0a1e;
+  background: #0b0828;
   color: #d9d4f5;
   --text: #f1edff;
   --muted: #9993bf;

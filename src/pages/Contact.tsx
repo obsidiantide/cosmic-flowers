@@ -38,7 +38,7 @@ export function Contact() {
               <div>
                 <span className="muted small">WhatsApp</span>
                 <a href={`https://wa.me/${settings.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">
-                  {settings.whatsapp}
+                  {settings.whatsapp.replace(/^\+?(\d{3})(\d{2})(\d{3})(\d{2})(\d{2})$/, '+$1 $2 $3 $4 $5')}
                 </a>
               </div>
             </li>
@@ -51,6 +51,7 @@ export function Contact() {
                 </a>
               </div>
             </li>
+            {settings.email && (
             <li>
               <Mail />
               <div>
@@ -58,6 +59,7 @@ export function Contact() {
                 <a href={`mailto:${settings.email}`}>{settings.email}</a>
               </div>
             </li>
+            )}
             <li>
               <Pin />
               <div>

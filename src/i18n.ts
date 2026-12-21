@@ -16,7 +16,7 @@ const az = {
     menu: 'Menyu',
   },
   topbar: {
-    delivery: 'Bakı üzrə eyni gün çatdırılma',
+    delivery: 'Bakı üzrə çatdırılma 10:00 – 00:00',
     order: 'Sifariş üçün',
   },
   hero: {
@@ -146,7 +146,7 @@ const az = {
     sent: 'Mesajınız göndərildi, təşəkkür edirik!',
     phoneLabel: 'Telefon',
     hours: 'İş saatları',
-    hoursValue: 'Hər gün 09:00 – 22:00',
+    hoursValue: 'Hər gün 10:00 – 00:00',
     address: 'Ünvan',
   },
   footer: {
@@ -218,7 +218,7 @@ const ru: Dict = {
     menu: 'Меню',
   },
   topbar: {
-    delivery: 'Доставка по Баку в день заказа',
+    delivery: 'Доставка по Баку 10:00 – 00:00',
     order: 'Заказы',
   },
   hero: {
@@ -348,7 +348,7 @@ const ru: Dict = {
     sent: 'Сообщение отправлено, спасибо!',
     phoneLabel: 'Телефон',
     hours: 'Часы работы',
-    hoursValue: 'Ежедневно 09:00 – 22:00',
+    hoursValue: 'Ежедневно 10:00 – 00:00',
     address: 'Адрес',
   },
   footer: {
@@ -418,7 +418,7 @@ const en: Dict = {
     menu: 'Menu',
   },
   topbar: {
-    delivery: 'Same-day delivery across Baku',
+    delivery: 'Delivery across Baku 10:00 – 00:00',
     order: 'Orders',
   },
   hero: {
@@ -548,7 +548,7 @@ const en: Dict = {
     sent: 'Message sent, thank you!',
     phoneLabel: 'Phone',
     hours: 'Opening hours',
-    hoursValue: 'Daily 09:00 – 22:00',
+    hoursValue: 'Daily 10:00 – 00:00',
     address: 'Address',
   },
   footer: {

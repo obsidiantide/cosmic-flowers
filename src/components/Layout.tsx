@@ -128,7 +128,7 @@ export function Layout() {
           <div>
             <h4>{t.footer.contact}</h4>
             <a href={`tel:${settings.phone.replace(/\s/g, '')}`}>{settings.phone}</a>
-            <a href={`mailto:${settings.email}`}>{settings.email}</a>
+            {settings.email && <a href={`mailto:${settings.email}`}>{settings.email}</a>}
             <a href={`https://instagram.com/${settings.instagram}`} target="_blank" rel="noreferrer">
               @{settings.instagram}
             </a>

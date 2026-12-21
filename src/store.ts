@@ -40,14 +40,14 @@ export type Message = {
   message: string
 }
 
-// Contact details are placeholders until the shop confirms them.
+// Contact details from the @cosmic.baku Instagram profile.
 // They can be changed from /admin → Settings without touching code.
 export const defaultSettings: Settings = {
-  phone: '+994 50 000 00 00',
-  whatsapp: '+994500000000',
+  phone: '+994 70 222 07 09',
+  whatsapp: '+994702220709',
   instagram: 'cosmic.baku',
-  email: 'hello@cosmic.az',
-  address: 'Bakı, Azərbaycan',
+  email: '',
+  address: 'Ağ Şəhər, Xəqani Rüstəmov 8, Bakı',
   deliveryFee: 10,
   freeDeliveryFrom: 200,
 }
@@ -128,7 +128,16 @@ export const useStore = create<State>()(
       deleteOrder: (id) => set((s) => ({ orders: s.orders.filter((o) => o.id !== id) })),
       deleteMessage: (id) => set((s) => ({ messages: s.messages.filter((m) => m.id !== id) })),
     }),
-    { name: 'cosmic-flowers', version: 1 },
+    {
+      name: 'cosmic-flowers',
+      version: 2,
+      // v2: real contact details replaced the placeholders
+      migrate: (persisted, version) => {
+        const s = persisted as Partial<State>
+        if (version < 2) return { ...s, settings: defaultSettings } as State
+        return s as State
+      },
+    },
   ),
 )
 

@@ -55,7 +55,7 @@ export function Home() {
             <div className="planet planet-a" />
             <div className="planet planet-b" />
             <div className="hero-art">
-              <BouquetArt id="andromeda" palette={['#8f6bff', '#ff9ccf', '#c9b5ff', '#5b3fd1']} />
+              <BouquetArt id="andromeda" palette={['#3a2bd0', '#ff9ccf', '#c9c3ff', '#24169e']} />
             </div>
             <div className="hero-float">
               <span className="dot" /> {t.hero.note}

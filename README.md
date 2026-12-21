@@ -26,9 +26,10 @@ npm run build    # сборка в dist/
 
 ## Что заменить перед запуском
 
-- Телефон, WhatsApp, email и адрес: `/admin` → Настройки (или `defaultSettings` в `src/store.ts`)
-- Логотип: `src/components/Logo.tsx` и `public/favicon.svg`
 - Фото букетов: `/admin` → Букеты → Изменить
+- Email, если он есть: `/admin` → Настройки (пустой email на сайте не показывается)
+
+Контакты (телефон, WhatsApp, адрес Ağ Şəhər, часы 10:00–00:00) и логотип-печать взяты из профиля @cosmic.baku. Логотип перерисован в SVG: `src/components/Logo.tsx`, `public/favicon.svg`.
 
 ## Ограничения
 
