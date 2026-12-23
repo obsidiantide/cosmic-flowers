@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { LANGS, useT } from '../i18n'
+import { useT } from '../i18n'
 import { useStore } from '../store'
 import { Logo } from './Logo'
 import { Bag, Close, Heart, Insta, Menu, Moon, Sun, Whatsapp } from './Icons'
@@ -10,7 +10,6 @@ export function Layout() {
   const { t, lang } = useT()
   const theme = useStore((s) => s.theme)
   const toggleTheme = useStore((s) => s.toggleTheme)
-  const setLang = useStore((s) => s.setLang)
   const cartCount = useStore((s) => s.cart.reduce((n, l) => n + l.qty, 0))
   const favCount = useStore((s) => s.favorites.length)
   const settings = useStore((s) => s.settings)
@@ -36,7 +35,6 @@ export function Layout() {
   }, [])
 
   const links = [
-    { to: '/', label: t.nav.home, end: true },
     { to: '/catalog', label: t.nav.catalog },
     { to: '/bouquets', label: t.nav.bouquets },
     { to: '/about', label: t.nav.about },
@@ -47,7 +45,7 @@ export function Layout() {
     <>
       <div className="topbar">
         <div className="container topbar-inner">
-          <span>✦ {t.topbar.delivery}</span>
+          <span>{t.topbar.delivery}</span>
           <a href={`tel:${settings.phone.replace(/\s/g, '')}`}>
             {t.topbar.order}: {settings.phone}
           </a>
@@ -55,12 +53,13 @@ export function Layout() {
       </div>
       <header className={`header ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="container header-inner">
-          <Link to="/" aria-label="Cosmic" className="header-logo">
+          <a href="/" aria-label="Cosmic" className="header-logo">
             <Logo />
-          </Link>
+          </a>
           <nav className={`nav ${open ? 'is-open' : ''}`}>
+            <a href="/">{t.nav.home}</a>
             {links.map((l) => (
-              <NavLink key={l.to} to={l.to} end={l.end}>
+              <NavLink key={l.to} to={l.to}>
                 {l.label}
               </NavLink>
             ))}
@@ -74,13 +73,6 @@ export function Layout() {
             <button className="icon-btn" onClick={toggleTheme} aria-label={t.nav.theme} title={t.nav.theme}>
               {theme === 'dark' ? <Sun /> : <Moon />}
             </button>
-            <div className="lang-switch" role="group" aria-label="Language">
-              {LANGS.map((l) => (
-                <button key={l} className={l === lang ? 'is-active' : ''} onClick={() => setLang(l)}>
-                  {l.toUpperCase()}
-                </button>
-              ))}
-            </div>
             <Link to="/favorites" className="icon-btn" aria-label={t.nav.favorites}>
               <Heart />
               {favCount > 0 && <span className="badge-count">{favCount}</span>}

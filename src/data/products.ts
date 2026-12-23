@@ -5,8 +5,6 @@ export type L = Record<Lang, string>
 export type Collection = {
   id: string
   name: L
-  icon: 'galaxy' | 'zodiac' | 'cake' | 'heart' | 'box' | 'stem'
-  tone: string
 }
 
 export type Product = {
@@ -27,12 +25,12 @@ export type Product = {
 }
 
 export const collections: Collection[] = [
-  { id: 'galaxy', name: { az: 'Qalaktika', ru: 'Галактика', en: 'Galaxy' }, icon: 'galaxy', tone: '#7b5cff' },
-  { id: 'zodiac', name: { az: 'Bürclər', ru: 'Знаки зодиака', en: 'Zodiac' }, icon: 'zodiac', tone: '#3fb6ff' },
-  { id: 'birthday', name: { az: 'Ad günü', ru: 'День рождения', en: 'Birthday' }, icon: 'cake', tone: '#ff8a5c' },
-  { id: 'love', name: { az: 'Sevgi', ru: 'Любовь', en: 'Love' }, icon: 'heart', tone: '#ff5c9a' },
-  { id: 'box', name: { az: 'Qutuda', ru: 'В коробке', en: 'In a box' }, icon: 'box', tone: '#c08bff' },
-  { id: 'mono', name: { az: 'Mono', ru: 'Моно', en: 'Mono' }, icon: 'stem', tone: '#4fd1a5' },
+  { id: 'galaxy', name: { az: 'Qalaktika', ru: 'Галактика', en: 'Galaxy' } },
+  { id: 'zodiac', name: { az: 'Bürclər', ru: 'Знаки зодиака', en: 'Zodiac' } },
+  { id: 'birthday', name: { az: 'Ad günü', ru: 'День рождения', en: 'Birthday' } },
+  { id: 'love', name: { az: 'Sevgi', ru: 'Любовь', en: 'Love' } },
+  { id: 'box', name: { az: 'Qutuda', ru: 'В коробке', en: 'In a box' } },
+  { id: 'mono', name: { az: 'Mono', ru: 'Моно', en: 'Mono' } },
 ]
 
 export const priceRanges = [

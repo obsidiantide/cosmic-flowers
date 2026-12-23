@@ -1,8 +1,9 @@
-/* Three.js scene built from the Blender models in /promo/*.glb */
+/* Three.js scene built from the Blender models packed into cosmic.glb */
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import models from './cosmic.glb?url'
 
-export const VIEW_H = 5 // world units across the viewport height at z = 0
 const FOV = 24
 const N = 19
 
@@ -32,7 +33,7 @@ function studio(renderer) {
 
 function petalMaterial() {
   const next = { uNext: { value: new THREE.Color(1, 1, 1) }, uWave: { value: 0 } } // recolours petal by petal, heart first
-  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.62, side: THREE.DoubleSide, sheen: 0.55, sheenRoughness: 0.45, envMapIntensity: 0.55 })
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.62, side: THREE.DoubleSide, envMapIntensity: 0.58 })
   m.userData.next = next
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, next)
@@ -60,29 +61,29 @@ export async function createWorld(canvas) {
   const scene = new THREE.Scene()
   scene.environment = studio(renderer)
   const camera = new THREE.PerspectiveCamera(FOV, 1.6, 0.5, 60)
-  camera.position.z = VIEW_H / 2 / Math.tan((FOV * Math.PI) / 360)
   const key = new THREE.DirectionalLight(0xffffff, 2.6)
   key.position.set(-3, 5, 7)
   key.castShadow = true
-  key.shadow.mapSize.set(2048, 2048)
+  key.shadow.mapSize.set(1024, 1024)
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 18 })
   key.shadow.bias = -0.0006
   key.shadow.normalBias = 0.025
-  key.shadow.radius = 5
+  key.shadow.radius = 3
   scene.add(key, key.target)
 
-  const load = (u) => new GLTFLoader().loadAsync('/promo/' + u).then((g) => { const m = {}; g.scene.traverse((o) => o.isMesh && (m[o.name] = o)); return m })
-  const [sealM, roseM, kit] = await Promise.all(['seal.glb', 'rose.glb', 'kit.glb'].map(load))
+  const kit = {}
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(models)
+  gltf.scene.traverse((o) => o.isMesh && (kit[o.name] = o))
 
   const wax = new THREE.MeshPhysicalMaterial({ color: 0x1508a8, roughness: 0.36, clearcoat: 0.75, clearcoatRoughness: 0.22, envMapIntensity: 0.9, transparent: true })
   const silver = new THREE.MeshStandardMaterial({ color: 0xe9ebf0, roughness: 0.2, metalness: 1, transparent: true, side: THREE.DoubleSide })
-  const paperMat = new THREE.MeshPhysicalMaterial({ color: 0xd9dbe4, roughness: 0.42, metalness: 0.35, side: THREE.DoubleSide, envMapIntensity: 0.8 })
+  const paperMat = new THREE.MeshStandardMaterial({ color: 0xd9dbe4, roughness: 0.42, metalness: 0.35, side: THREE.DoubleSide, envMapIntensity: 0.8 })
   const lit = (m, cast = true) => { m.castShadow = cast; m.receiveShadow = true; return m }
 
   /* seal + stamp share one tilted table */
   const table = new THREE.Group()
   const seal = new THREE.Group()
-  const sealWax = lit(sealM.seal_wax), sealInlay = lit(sealM.seal_inlay, false)
+  const sealWax = lit(kit.seal_wax), sealInlay = lit(kit.seal_inlay, false)
   sealWax.material = wax
   sealInlay.material = silver
   seal.add(sealWax, sealInlay)
@@ -99,13 +100,13 @@ export async function createWorld(canvas) {
 
   /* rose-planet */
   const planet = new THREE.Group()
-  const rose = lit(roseM.rose)
+  const rose = lit(kit.rose)
   rose.material = petalMaterial()
   const spin = new THREE.Group()
   spin.add(rose)
   const ring = lit(kit.orbit)
   ring.material = steel
-  const moon = lit(new THREE.Mesh(new THREE.SphereGeometry(0.13, 40, 24), lacquer.clone()))
+  const moon = lit(new THREE.Mesh(new THREE.SphereGeometry(0.13, 28, 18), lacquer.clone()))
   const halo = new THREE.Group()
   halo.add(ring, moon)
   planet.add(spin, halo)
@@ -123,7 +124,7 @@ export async function createWorld(canvas) {
   badge.position.set(0, -0.53, -0.8)
   badge.rotation.x = Math.PI / 2 - 0.12
   wrap.add(badge)
-  const many = new THREE.InstancedMesh(rose.geometry, petalMaterial(), N)
+  const many = new THREE.InstancedMesh(kit.rose_small.geometry, petalMaterial(), N)
   many.castShadow = many.receiveShadow = true
   many.frustumCulled = false
   bouquet.add(wrap, many)
@@ -136,13 +137,13 @@ export async function createWorld(canvas) {
     many.setColorAt(i, new THREE.Color(COLS[pick[i]]))
     const open = 0.10 + 0.16 * Math.abs(Math.sin(i * 1.7))
     return {
-      p: dir.clone().multiply(new THREE.Vector3(0.98, 0.98, 0.78)).add(new THREE.Vector3(0, 0, 0.86)),
+      p: dir.clone().multiply(new THREE.Vector3(0.92, 0.92, 0.8)).add(new THREE.Vector3(0, 0, 0.86)),
       q: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.clone().lerp(new THREE.Vector3(0, 0, 1), 0.25).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a)),
       s: 0.275 + 0.03 * Math.sin(i * 3.1), open, d: (N - 1 - i) / N,
       from: new THREE.Vector3(Math.cos(a) * (3 + (i % 4)), Math.sin(a) * (2 + (i % 3)), 4 + (i % 5) * 0.7),
     }
   })
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), SC = new THREE.Vector3(), E = new THREE.Euler(), probe = new THREE.Mesh(rose.geometry)
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), SC = new THREE.Vector3(), E = new THREE.Euler(), probe = new THREE.Mesh(kit.rose_small.geometry)
   let last = -1
   function assemble(k) {
     if (Math.abs(k - last) < 1e-5) return
@@ -163,5 +164,12 @@ export async function createWorld(canvas) {
   }
   assemble(0)
 
-  return { THREE, renderer, scene, camera, key, table, seal, sealWax, sealInlay, wax, silver, stamp, planet, spin, rose, halo, ring, moon, bouquet, wrap, assemble }
+  /** v: world units across the viewport height at z = 0 */
+  function frameView(aspect, v) {
+    camera.aspect = aspect
+    camera.position.z = v / 2 / Math.tan((FOV * Math.PI) / 360)
+    camera.updateProjectionMatrix()
+  }
+
+  return { frameView, renderer, scene, camera, key, table, seal, sealWax, sealInlay, wax, silver, stamp, planet, spin, rose, halo, ring, moon, bouquet, wrap, assemble }
 }

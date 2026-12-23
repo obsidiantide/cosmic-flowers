@@ -1,8 +1,8 @@
 import { useStore } from './store'
 
 export type Lang = 'az' | 'ru' | 'en'
-export const LANGS: Lang[] = ['az', 'ru', 'en']
 
+// The site is shown in Azerbaijani; the other two dictionaries stay ready for a language switch.
 const az = {
   nav: {
     home: 'Ana səhifə',
@@ -18,38 +18,6 @@ const az = {
   topbar: {
     delivery: 'Bakı üzrə çatdırılma 10:00 – 00:00',
     order: 'Sifariş üçün',
-  },
-  hero: {
-    kicker: 'Cosmic · Bakıda çiçək butiki',
-    title1: 'Çiçəklər',
-    title2: 'başqa planetdən',
-    text: 'Hər buketi kiçik bir qalaktika kimi toplayırıq: rənglər, fakturalar və hisslər bir orbitdə. Sevdiklərinizə Yer kürəsindən kənar bir an bağışlayın.',
-    catalog: 'Kataloqa bax',
-    ready: 'Hazır buketlər',
-    note: 'Çatdırılma 10:00 – 00:00',
-  },
-  collections: {
-    kicker: 'Kolleksiyalar',
-    title: 'Öz orbitinizi seçin',
-    count: 'kompozisiya',
-  },
-  featured: {
-    kicker: 'Bu həftə',
-    title: 'Ən çox sevilənlər',
-    all: 'Hamısına bax',
-  },
-  perks: {
-    freshTitle: 'Təzə çiçəklər',
-    freshText: 'Hər çiçəyi seçirik və yalnız ən yaxşılarını buketə qoyuruq.',
-    fastTitle: 'Gec saatlara qədər çatdırılma',
-    fastText: 'Buketi Bakı üzrə hər gün 10:00-dan 00:00-a qədər diqqətlə çatdırırıq.',
-    handTitle: 'Əl işi',
-    handText: 'Hər buketi floristlərimiz sizin hekayənizə uyğun fərdi toplayır.',
-  },
-  cta: {
-    title: 'Xüsusi buket istəyirsiniz?',
-    text: 'Rəngləri, büdcəni və hadisəni yazın, floristimiz sizin üçün unikal kompozisiya hazırlasın.',
-    button: 'Florista yazın',
   },
   catalog: {
     kicker: 'Kataloq',
@@ -152,7 +120,7 @@ const az = {
     us: 'Bizimlə',
     contact: 'Əlaqə',
     rights: 'Bütün hüquqlar qorunur.',
-    motto: 'Flowers from another planet.',
+    motto: 'Başqa planetdən çiçəklər.',
   },
   notFound: {
     title: 'Bu orbit boşdur',
@@ -217,38 +185,6 @@ const ru: Dict = {
   topbar: {
     delivery: 'Доставка по Баку 10:00 – 00:00',
     order: 'Заказы',
-  },
-  hero: {
-    kicker: 'Cosmic · цветочный бутик в Баку',
-    title1: 'Цветы',
-    title2: 'с другой планеты',
-    text: 'Мы собираем каждый букет как маленькую галактику: цвета, фактуры и чувства на одной орбите. Подарите близким момент, который не помещается на Земле.',
-    catalog: 'Смотреть каталог',
-    ready: 'Готовые букеты',
-    note: 'Доставка 10:00 – 00:00',
-  },
-  collections: {
-    kicker: 'Коллекции',
-    title: 'Выберите свою орбиту',
-    count: 'композиций',
-  },
-  featured: {
-    kicker: 'На этой неделе',
-    title: 'Любимые букеты',
-    all: 'Смотреть все',
-  },
-  perks: {
-    freshTitle: 'Свежие цветы',
-    freshText: 'Отбираем каждый цветок и оставляем в букетах только лучшие стебли.',
-    fastTitle: 'Доставка допоздна',
-    fastText: 'Бережно привозим букеты по Баку каждый день с 10:00 до 00:00.',
-    handTitle: 'Ручная работа',
-    handText: 'Каждый букет флорист собирает под вашу историю, а не по шаблону.',
-  },
-  cta: {
-    title: 'Нужен особенный букет?',
-    text: 'Напишите цвета, бюджет и повод, и флорист соберёт композицию только для вас.',
-    button: 'Написать флористу',
   },
   catalog: {
     kicker: 'Каталог',
@@ -414,38 +350,6 @@ const en: Dict = {
   topbar: {
     delivery: 'Delivery across Baku 10:00 – 00:00',
     order: 'Orders',
-  },
-  hero: {
-    kicker: 'Cosmic · flower boutique in Baku',
-    title1: 'Flowers',
-    title2: 'from another planet',
-    text: 'We build every bouquet like a small galaxy: colours, textures and feelings sharing one orbit. Give someone a moment that does not fit on Earth.',
-    catalog: 'View catalog',
-    ready: 'Ready bouquets',
-    note: 'Delivery 10:00 – 00:00',
-  },
-  collections: {
-    kicker: 'Collections',
-    title: 'Choose your orbit',
-    count: 'arrangements',
-  },
-  featured: {
-    kicker: 'This week',
-    title: 'Most loved',
-    all: 'View all',
-  },
-  perks: {
-    freshTitle: 'Fresh flowers',
-    freshText: 'We check every stem and only the best make it into a bouquet.',
-    fastTitle: 'Late delivery',
-    fastText: 'We carefully deliver across Baku every day from 10:00 to 00:00.',
-    handTitle: 'Handmade',
-    handText: 'Each bouquet is arranged by our florists around your story, never from a template.',
-  },
-  cta: {
-    title: 'Want something one of a kind?',
-    text: 'Tell us the colours, budget and occasion, and our florist will design an arrangement just for you.',
-    button: 'Message a florist',
   },
   catalog: {
     kicker: 'Catalog',

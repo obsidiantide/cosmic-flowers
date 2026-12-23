@@ -120,38 +120,3 @@ export const Trash = (p: P) => (
     <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
   </svg>
 )
-
-const collIcons: Record<string, (p: P) => React.ReactElement> = {
-  galaxy: (p) => (
-    <svg {...base(p)}>
-      <circle cx="12" cy="12" r="4" />
-      <ellipse cx="12" cy="12" rx="10" ry="3.5" transform="rotate(-20 12 12)" />
-    </svg>
-  ),
-  zodiac: (p) => (
-    <svg {...base(p)}>
-      <path d="M4 18 8 8l4 6 4-9 4 13" />
-      <circle cx="8" cy="8" r="1.2" fill="currentColor" />
-      <circle cx="12" cy="14" r="1.2" fill="currentColor" />
-      <circle cx="16" cy="5" r="1.2" fill="currentColor" />
-    </svg>
-  ),
-  cake: (p) => (
-    <svg {...base(p)}>
-      <path d="M4 20h16M5 20v-7h14v7M5 16c2 1.3 3.5 1.3 5 0s3-1.3 5 0 3 1.3 4 0M12 13V9M12 6.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5Z" />
-    </svg>
-  ),
-  heart: (p) => <Heart {...p} />,
-  box: (p) => (
-    <svg {...base(p)}>
-      <ellipse cx="12" cy="8" rx="8" ry="3" />
-      <path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8" />
-    </svg>
-  ),
-  stem: (p) => (
-    <svg {...base(p)}>
-      <path d="M12 21V10M12 14c-3 0-5-2-5-5 3 0 5 2 5 5ZM12 10c0-3 1.5-5.5 4-6.5.5 3-1 5.5-4 6.5Z" />
-    </svg>
-  ),
-}
-export const CollectionIcon = ({ name, ...p }: P & { name: string }) => (collIcons[name] ?? collIcons.galaxy)(p)

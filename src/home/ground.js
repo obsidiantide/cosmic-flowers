@@ -2,7 +2,7 @@
 import { RADII } from './logo.js'
 
 const FRAG = `precision highp float;
-uniform vec2 uRes, uMouse, uC; uniform vec3 uA, uB; uniform float uMa, uMb, uS, uRot, uT;
+uniform vec2 uRes, uMouse, uC; uniform vec3 uA, uB; uniform float uMa, uMb, uS, uRot;
 uniform vec4 uSh; uniform vec3 uShR; uniform sampler2D uR;
 float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
@@ -31,12 +31,13 @@ void main(){
     vec2 p=(uv-uSh.xy); p.y/=uSh.w; float r=length(p)/(outline(p,uShR.z)*uSh.z);
     col*=1.-uShR.x*(1.-smoothstep(1.-uShR.y,1.+uShR.y,r));
   }
-  col+=(h(px+fract(uT)*91.)-.5)*.016;
+  col+=(h(px)-.5)*.016;
   gl_FragColor=vec4(col,1.);
 }`
 
 export function createGround(canvas) {
-  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: false })
+  const gl = canvas.getContext('webgl', { antialias: false, alpha: false })
+  if (!gl) throw new Error('WebGL is not available')
   const sh = (t, s) => {
     const o = gl.createShader(t)
     gl.shaderSource(o, s)
@@ -82,16 +83,23 @@ export function createGround(canvas) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
 
   const U = {}
-  for (const k of ['uRes', 'uMouse', 'uC', 'uA', 'uB', 'uMa', 'uMb', 'uS', 'uRot', 'uT', 'uSh', 'uShR']) U[k] = gl.getUniformLocation(pr, k)
+  for (const k of ['uRes', 'uMouse', 'uC', 'uA', 'uB', 'uMa', 'uMb', 'uS', 'uRot', 'uSh', 'uShR']) U[k] = gl.getUniformLocation(pr, k)
+  let last = ''
   return {
     resize(w, h, d) {
+      last = ''
       canvas.width = Math.round(w * d)
       canvas.height = Math.round(h * d)
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.uniform2f(U.uRes, canvas.width, canvas.height)
     },
     /** a/b: {c:[r,g,b], m:metal}; wipe: {s,x,y,rot}; shadow: {x,y,s,sy,k,blur,rot}; screen units are fractions of height */
-    draw({ a, b, wipe, shadow, mouse, time }) {
+    draw({ a, b, wipe, shadow, mouse }) {
+      // nothing moved: keep the picture that is already there
+      const metal = a.m || b.m
+      const key = [...a.c, ...b.c, a.m, b.m, wipe.s, wipe.x, wipe.y, wipe.rot, metal ? mouse.x : 0, shadow.k && [shadow.x, shadow.y, shadow.s, shadow.sy, shadow.k, shadow.blur, shadow.rot]].map((v) => (typeof v === 'number' ? v.toFixed(4) : v)).join()
+      if (key === last) return
+      last = key
       gl.uniform3fv(U.uA, a.c)
       gl.uniform3fv(U.uB, b.c)
       gl.uniform1f(U.uMa, a.m)
@@ -100,7 +108,6 @@ export function createGround(canvas) {
       gl.uniform2f(U.uC, wipe.x, wipe.y)
       gl.uniform1f(U.uRot, wipe.rot)
       gl.uniform2f(U.uMouse, mouse.x, mouse.y)
-      gl.uniform1f(U.uT, time)
       gl.uniform4f(U.uSh, shadow.x, shadow.y, shadow.s, shadow.sy)
       gl.uniform3f(U.uShR, shadow.k, shadow.blur, shadow.rot)
       gl.drawArrays(gl.TRIANGLES, 0, 3)

@@ -61,7 +61,6 @@ type State = {
   settings: Settings
   orders: Order[]
   messages: Message[]
-  setLang: (l: Lang) => void
   toggleTheme: () => void
   addToCart: (id: string, qty?: number) => void
   setQty: (id: string, qty: number) => void
@@ -84,7 +83,7 @@ const prefersDark =
 export const useStore = create<State>()(
   persist(
     (set) => ({
-      lang: 'ru',
+      lang: 'az',
       theme: prefersDark ? 'dark' : 'light',
       cart: [],
       favorites: [],
@@ -92,7 +91,6 @@ export const useStore = create<State>()(
       settings: defaultSettings,
       orders: [],
       messages: [],
-      setLang: (lang) => set({ lang }),
       toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
       addToCart: (id, qty = 1) =>
         set((s) => {
@@ -130,18 +128,17 @@ export const useStore = create<State>()(
     }),
     {
       name: 'cosmic-flowers',
-      version: 2,
-      // v2: real contact details replaced the placeholders
+      version: 3,
+      // v2: real contact details replaced the placeholders; v3: the whole site speaks Azerbaijani
       migrate: (persisted, version) => {
         const s = persisted as Partial<State>
-        if (version < 2) return { ...s, settings: defaultSettings } as State
-        return s as State
+        return { ...s, lang: 'az', ...(version < 2 && { settings: defaultSettings }) } as State
       },
     },
   ),
 )
 
-export const fmt = (n: number) => `${n.toLocaleString('ru-RU')} ₼`
+export const fmt = (n: number) => `${n.toLocaleString('az-AZ')} ₼`
 
 export const uid = () => Math.random().toString(36).slice(2, 10)
 

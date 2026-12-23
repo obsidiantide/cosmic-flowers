@@ -1,7 +1,8 @@
 """Models every 3D asset of the Cosmic promo in Blender and exports it to glTF.
 
     pip install bpy numpy
-    python promo/blender/build.py
+    python blender/build.py
+    node blender/pack.mjs        # packs everything into src/home/cosmic.glb
 
 logo-trace.json holds the outline and strokes traced from the @cosmic.baku avatar.
 """
@@ -10,7 +11,8 @@ import bpy, addon_utils
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', '..', 'public', 'promo')
+OUT = os.path.join(HERE, 'out')
+os.makedirs(OUT, exist_ok=True)
 T = json.load(open(os.path.join(HERE, 'logo-trace.json')))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 addon_utils.enable('io_scene_gltf2')
@@ -73,7 +75,7 @@ def raw_mesh(name, V, F, mat, uv=None, shape=None):
 
 # ---------------------------------------------------------------- wax seal
 outline = np.array(T['outline'])
-NA = 360
+NA = 240
 ang = np.arctan2(outline[:, 1], outline[:, 0])
 rad = np.hypot(outline[:, 0], outline[:, 1])
 o_ = np.argsort(ang)
@@ -102,7 +104,7 @@ def seal_z(x, y):
     return seal_height(r, a, np.interp(a, A, R, period=2 * math.pi))
 
 
-fr = np.r_[np.linspace(.004, .70, 34), np.linspace(.715, 1, 40)]
+fr = np.r_[np.linspace(.004, .70, 20), np.linspace(.72, 1, 26)]
 rows, blob, uv = [], [], []
 for f in fr:
     ff = f if f < .7 else .7 + .3 * math.sin((f - .7) / .3 * math.pi / 2)
@@ -110,7 +112,7 @@ for f in fr:
     rows.append(np.c_[r * np.cos(A), r * np.sin(A), seal_height(r, A, R)])
     rb = .62 * ff * (1 + .03 * np.sin(3 * A + 1) + .02 * np.sin(5 * A))
     blob.append(np.c_[rb * np.cos(A), rb * np.sin(A), np.full(NA, .40 * math.sqrt(max(0, 1 - ff ** 2.2)) ** 1.15)])
-for f in np.linspace(1, .004, 14)[1:]:
+for f in np.linspace(1, .004, 7)[1:]:
     rows.append(np.c_[R * f * np.cos(A), R * f * np.sin(A), -.028 * np.sin(np.full(NA, (1 - f) * 3)).clip(0, 1) - .004])
     blob.append(np.c_[.62 * f * np.cos(A), .62 * f * np.sin(A), np.full(NA, -.01)])
 V = np.vstack(rows)
@@ -183,10 +185,9 @@ inlay = raw_mesh('seal_inlay', np.vstack(VV), FF, SILVER)
 GOLD = math.radians(137.508)
 
 
-def petal(i, n, opening, rs):
+def petal(i, n, opening, rs, nu=17, nv=15):
     """One petal as a patch swept along a profile curve. opening: 0 bud, 1 bloom."""
     t = i / (n - 1)                       # 0 heart, 1 outermost
-    nu, nv = 17, 15
     u = np.linspace(-1, 1, nu)
     v = np.linspace(0, 1, nv)
     L = .74 + .50 * t ** .8
@@ -224,27 +225,33 @@ def petal(i, n, opening, rs):
     return out.reshape(-1, 3), nu, nv, np.c_[np.tile(u * .5 + .5, nv), np.repeat(v, nu)]
 
 
-rng = np.random.default_rng(7)
 N = 30
-bud, bloom, F, UV, base = [], [], [], [], 0
-for i in range(N):
-    rs = rng.random(3)
-    c, nu, nv, uvp = petal(i, N, 0, rs)
-    o, *_ = petal(i, N, 1, rs)
-    k = 1 + .010 * i                      # keep the bud layers apart
-    c = c * np.array([k, k, 1 + .004 * i])
-    bud.append(c), bloom.append(o)
-    UV.append(np.c_[uvp[:, 1], np.full(len(uvp), i / (N - 1))])   # u = along petal, v = layer
-    for j in range(nv - 1):
-        for a in range(nu - 1):
-            q = base + j * nu + a
-            F.append((q, q + 1, q + nu + 1, q + nu))
-    base += len(c)
-bud, bloom = np.vstack(bud), np.vstack(bloom)
-s = 1 / np.hypot(bud[:, 0], bud[:, 1]).max()
-bud *= s
-bloom = bloom * 1.15 - [0, 0, .55]
-rose = raw_mesh('rose', bud, F, PETAL, np.vstack(UV), {'bloom': bloom})
+
+
+def make_rose(name, nu, nv):
+    rng = np.random.default_rng(7)
+    bud, bloom, F, UV, base = [], [], [], [], 0
+    for i in range(N):
+        rs = rng.random(3)
+        c, *_, uvp = petal(i, N, 0, rs, nu, nv)
+        o, *_ = petal(i, N, 1, rs, nu, nv)
+        k = 1 + .010 * i                      # keep the bud layers apart
+        c = c * np.array([k, k, 1 + .004 * i])
+        bud.append(c), bloom.append(o)
+        UV.append(np.c_[uvp[:, 1], np.full(len(uvp), i / (N - 1))])   # u = along petal, v = layer
+        for j in range(nv - 1):
+            for a in range(nu - 1):
+                q = base + j * nu + a
+                F.append((q, q + 1, q + nu + 1, q + nu))
+        base += len(c)
+    bud, bloom = np.vstack(bud), np.vstack(bloom)
+    bud *= 1 / np.hypot(bud[:, 0], bud[:, 1]).max()
+    bloom = bloom * 1.15 - [0, 0, .55]
+    return raw_mesh(name, bud, F, PETAL, np.vstack(UV), {'bloom': bloom})
+
+
+rose = make_rose('rose', 17, 15)
+rose_small = make_rose('rose_small', 11, 9)    # the bouquet draws this one 19 times
 
 # ---------------------------------------------------------------- orbit ring (flattened tube)
 def lathe(name, prof, n, mat, sx=1, sy=1):
@@ -268,20 +275,20 @@ def rounded(points, k=7):
     return out + [P[-1]]
 
 
-head = lathe('stamp_head', rounded([(.001, 0), (.76, 0), (.80, .05), (.80, .20), (.70, .27), (.30, .33), (.22, .46), (.24, .52), (.001, .53)]), 96, SILVER)
-handle = lathe('stamp_handle', rounded([(.001, .52), (.20, .52), (.17, .70), (.24, 1.05), (.36, 1.45), (.37, 1.75), (.24, 1.98), (.001, 2.02)], 10), 96, WAX)
+head = lathe('stamp_head', rounded([(.001, 0), (.76, 0), (.80, .05), (.80, .20), (.70, .27), (.30, .33), (.22, .46), (.24, .52), (.001, .53)], 5), 72, SILVER)
+handle = lathe('stamp_handle', rounded([(.001, .52), (.20, .52), (.17, .70), (.24, 1.05), (.36, 1.45), (.37, 1.75), (.24, 1.98), (.001, 2.02)], 6), 64, WAX)
 
 # ---------------------------------------------------------------- bouquet paper
 def sheet(name, seed, spread, rot, lift):
     r_ = np.random.default_rng(seed)
     ph = r_.random(4) * 6.28
-    nu, nv = 120, 40
+    nu, nv = 120, 36
     u, v = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv))
     a = rot + u * spread * (.55 + .45 * smooth(0, .5, v))
     edge = 1 - .30 * np.abs(u) ** 1.7 + .03 * np.sin(u * 9 + ph[0])
     h = v * edge
-    waist = .20 + .92 * smooth(.16, 1.05, h) ** 1.05 + .30 * smooth(.30, 0, h)
-    fold = (.055 * np.sin(a * 9 + ph[1]) + .028 * np.sin(a * 17 + ph[2] + h * 2)) * np.where(h < .17, .55, .30 + 1.1 * smooth(.17, .7, h))
+    waist = .20 + .92 * smooth(.16, 1.05, h) ** 1.05 + .22 * smooth(.30, 0, h)
+    fold = (.055 * np.sin(a * 9 + ph[1]) + .028 * np.sin(a * 17 + ph[2] + h * 2)) * np.where(h < .17, .25, .30 + 1.1 * smooth(.17, .7, h))
     crease = np.abs(np.mod(a * 2.7 + ph[3], 1) - .5) * .09 * h
     rr = waist + fold + crease + lift
     V = np.c_[(rr * np.cos(a)).ravel(), (rr * np.sin(a)).ravel(), (h * 2.35 - 1.25 + .05 * np.sin(u * 14 + ph[0]) * v ** 3).ravel()]
@@ -304,9 +311,8 @@ def export(name, objs):
     print(name, os.path.getsize(os.path.join(OUT, name)) // 1024, 'KB')
 
 
-export('seal.glb', [seal, inlay])
-export('rose.glb', [rose])
-export('kit.glb', [orbit, head, handle, *sheets, band])
+export('raw.glb', [seal, inlay, rose, rose_small, orbit, head, handle, *sheets, band])
+rose_small.hide_set(True)
 seal.location.x = inlay.location.x = 0
 for o, x in ((rose, 3.4), (orbit, 3.4), (head, 6), (handle, 6), *((p, 8.6) for p in [*sheets, band])):
     o.location.x = x

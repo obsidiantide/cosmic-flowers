@@ -38,14 +38,11 @@ export function LogoMark({ size = 40 }: { size?: number }) {
   )
 }
 
-export function Logo({ compact }: { compact?: boolean }) {
+export function Logo() {
   return (
     <span className="logo">
       <LogoMark />
-      <span className="logo-text">
-        <span className="logo-word">Cosmic</span>
-        {!compact && <span className="logo-sub">flowers · Baku</span>}
-      </span>
+      <span className="logo-word">Cosmic</span>
     </span>
   )
 }

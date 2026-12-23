@@ -1,20 +1,89 @@
 <!doctype html>
-<html lang="ru">
+<html lang="az">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Cosmic — цветочный бутик в Баку. Авторские букеты, коробки и моно-букеты с доставкой по Баку." />
-    <meta name="theme-color" content="#22169a" />
-    <meta property="og:title" content="Cosmic · flowers from another planet" />
-    <meta property="og:description" content="Авторские букеты с доставкой по Баку." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <title>Cosmic · цветы в Баку</title>
+    <title>Cosmic · Bakıda çiçək butiki</title>
+    <meta name="description" content="Cosmic, Bakıda çiçək butiki. Buketlərin Bakı üzrə çatdırılması hər gün 10:00 – 00:00." />
+    <meta name="theme-color" content="#d5d7db" />
+    <meta property="og:title" content="Cosmic · Bakıda çiçək butiki" />
+    <meta property="og:description" content="Buketlərin Bakı üzrə çatdırılması hər gün 10:00 – 00:00." />
+    <link rel="preload" href="/src/home/cosmic.glb" as="fetch" crossorigin />
+    <link rel="stylesheet" href="/src/home/style.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div class="track">
+      <div class="stage">
+        <canvas id="ground" aria-hidden="true"></canvas>
+
+        <main class="words">
+          <section id="s1" class="scene" aria-label="Cosmic">
+            <h1 class="giant hero-word" aria-label="Cosmic"><span>C</span><i class="o"></i><span>s</span><i class="br"></i><span>m</span><span>i</span><span>c</span></h1>
+          </section>
+          <section id="s2" class="scene" aria-label="Möhür"><h2 class="giant">Möhür</h2></section>
+          <section id="s3" class="scene" aria-label="Gül planeti">
+            <h2 class="duo"><span class="giant a">Gül</span><span class="giant b">planeti</span></h2>
+          </section>
+          <section id="s4" class="scene" aria-label="Gülün rəngi"><h2 class="giant shade">Qırmızı</h2></section>
+          <section id="s5" class="scene" aria-label="Çatdırılma 10:00 – 00:00"><h2 class="giant clock"><b>10</b><em>:</em><b>00</b></h2></section>
+          <section id="s6" class="scene" aria-label="Buket"><h2 class="giant" aria-label="Buket">Bu<br />ket</h2></section>
+        </main>
+
+        <div class="marks" aria-hidden="true"></div>
+        <canvas id="scene" aria-hidden="true"></canvas>
+
+        <div class="copy">
+          <div class="c c1">
+            <p>Bakıda çiçək butiki. Burada güllərin öz&nbsp;orbiti&nbsp;var.</p>
+            <a class="btn" href="/catalog">Kataloqa bax</a>
+          </div>
+          <div class="c c2">
+            <p>Mum hələ istidir. Qalır nişanı&nbsp;basmaq.</p>
+            <p class="hint">İstədiyiniz yerə toxunun və öz möhürünüzü&nbsp;vurun.</p>
+          </div>
+          <div class="c c3">
+            <p>Nişanımızda qönçə planetə çevrilib və öz orbitinə&nbsp;çıxıb.</p>
+          </div>
+          <div class="c c4">
+            <p>Gülü fırladın və rəngini seçin. Bu gün hansı çiçəklərin olduğunu florist&nbsp;deyəcək.</p>
+            <div class="swatches" role="radiogroup" aria-label="Rəng"></div>
+            <a class="btn ask" target="_blank" rel="noreferrer">Bu rəngi soruşun</a>
+          </div>
+          <div class="c c5">
+            <p>Səhər ondan gecə yarısına qədər Bakı üzrə&nbsp;çatdırırıq.</p>
+          </div>
+          <div class="c c6">
+            <p>Kimə və nə vaxt lazım olduğunu yazın, qalanını biz&nbsp;edərik.</p>
+            <div class="row">
+              <a class="btn order" target="_blank" rel="noreferrer">WhatsApp-da yazın</a>
+              <a class="btn line" href="/catalog">Kataloq</a>
+            </div>
+          </div>
+          <address class="c c6b">
+            <a href="tel:+994702220709">+994 70 222 07 09</a>
+            <a href="https://instagram.com/cosmic.baku" target="_blank" rel="noreferrer">@cosmic.baku</a>
+            <span>Ağ Şəhər, Xəqani Rüstəmov 8</span>
+            <span>Hər gün 10:00 – 00:00</span>
+          </address>
+        </div>
+
+        <header class="bar">
+          <a class="home" href="#s1">Cosmic</a>
+          <nav class="orbit" aria-label="Bölmələr">
+            <svg viewBox="0 0 220 44" aria-hidden="true"><ellipse cx="110" cy="22" rx="106" ry="17" /><circle class="moon" r="6" /></svg>
+          </nav>
+          <nav class="menu" aria-label="Menyu">
+            <a href="/catalog">Kataloq</a>
+            <a href="/bouquets">Buketlər</a>
+            <a href="/about">Haqqımızda</a>
+            <a href="/contact">Əlaqə</a>
+            <a href="/cart">Səbət<b class="cart-n"></b></a>
+          </nav>
+        </header>
+        <div class="veil"><img src="/favicon.svg" alt="" width="72" height="72" /></div>
+      </div>
+    </div>
+    <script type="module" src="/src/home/main.js"></script>
   </body>
 </html>
