@@ -1463,7 +1463,6 @@ svg {
   overflow: clip;
   overflow-clip-margin: 1px;
   vertical-align: bottom;
-  font-variant-numeric: tabular-nums;
 }
 .roll > span {
   display: inline-block;
