@@ -13,15 +13,30 @@
 html { background: var(--steel); scrollbar-width: none; }
 html::-webkit-scrollbar { display: none; }
 body { font: 500 max(1.9rem, 13px)/1.42 'Onest Variable', sans-serif; touch-action: pan-y; -webkit-font-smoothing: antialiased; }
-html.lenis { height: auto; }
+html.loading { overflow: hidden; }
 a { color: inherit; text-decoration: none; }
 ::selection { background: var(--cobalt); color: #fff; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; color: var(--ink); contain: strict; }
 canvas, .words, .scene, .copy, .marks, .veil { position: absolute; inset: 0; width: 100%; height: 100%; }
+#scene, #ground { transform-origin: left bottom; will-change: transform; }
 #scene, .copy, .marks { pointer-events: none; }
-.veil { background: var(--steel); pointer-events: none; z-index: 9; display: grid; place-items: center; }
-.veil img { animation: warm 1.2s ease-in-out infinite alternate; }
-@keyframes warm { from { transform: scale(.86) rotate(-10deg); } }
+
+/* loader: wax fills the seal, then the silver lines are drawn */
+@property --p { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --n { syntax: '<integer>'; inherits: true; initial-value: 0; }
+.veil { --p: 0; --n: 0; transition: --p .6s ease-out, --n .6s ease-out; animation: pour 2.5s ease-out; background: var(--steel); pointer-events: none; z-index: 9; color: var(--cobalt); }
+@keyframes pour { from { --p: 0; --n: 0; } }
+.cast { position: absolute; left: 50%; top: 50%; width: 24rem; height: 24rem; margin: -12rem; will-change: transform; }
+.cast svg { width: 100%; height: 100%; overflow: visible; }
+.rim { fill: rgb(28 15 166 / .1); }
+.wax { fill: var(--cobalt); transform: translateY(max(-1.2px, 1.12px - var(--p) * 2.8px)); }
+.lines { fill: none; stroke: #e9eaf0; stroke-linecap: round; stroke-linejoin: round; opacity: clamp(0, (var(--p) - .76) * 14, 1); }
+.lines path { stroke-dasharray: 1 1; stroke-dashoffset: clamp(0px, (1 - var(--p)) * 4.4px, 1px); }
+.moonlet { position: absolute; inset: -3.2rem; border: .15rem solid rgb(28 15 166 / .22); border-radius: 50%; animation: orbit 1.6s linear infinite; }
+.moonlet::after { content: ''; position: absolute; left: 50%; top: -.95rem; width: 1.7rem; height: 1.7rem; margin-left: -.85rem; border-radius: 50%; background: var(--cobalt); }
+@keyframes orbit { to { transform: rotate(1turn); } }
+.percent { position: absolute; left: 0; right: 0; bottom: 6rem; text-align: center; font: 700 2.6rem/1 'Unbounded Variable', sans-serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; counter-reset: n var(--n); }
+.percent::after { content: counter(n) '%'; }
 
 /* one enormous word per scene, always behind the object */
 .scene { visibility: hidden; }
@@ -36,9 +51,12 @@ canvas, .words, .scene, .copy, .marks, .veil { position: absolute; inset: 0; wid
 #s3 .a { left: 4.4rem; top: 9rem; }
 #s3 .b { right: 5.4rem; bottom: 5rem; }
 #s4 .giant { right: 5.6rem; top: 12rem; }
-#s5 .giant { left: 50%; top: 50%; transform: translate(-50%, -54%); font-size: 43rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#s5 .giant { display: flex; left: 50%; top: 50%; transform: translate(-50%, -54%); font-size: 43rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 #s5 b, #s5 em { font-weight: inherit; font-style: normal; display: inline-block; }
-#s5 b { width: 1.62em; text-align: center; }
+#s5 b { width: 1.62em; height: 1em; text-align: center; }
+#s5 b:first-child { clip-path: inset(0 -10%); }
+.reel, .reel span { display: block; }
+.reel { will-change: transform; }
 #s6 .giant { left: 4rem; top: 11.4rem; line-height: .8; }
 
 .c { position: absolute; width: 31rem; visibility: hidden; }
@@ -79,7 +97,7 @@ canvas, .words, .scene, .copy, .marks, .veil { position: absolute; inset: 0; wid
 .menu a:hover { opacity: .65; }
 .cart-n:not(:empty) { margin-left: .6rem; padding: .1rem .8rem; border-radius: 2rem; background: var(--ink); color: var(--on, #fff); font-size: .8em; }
 .orbit { position: relative; width: 22rem; height: 4.4rem; }
-.orbit svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.orbit svg { will-change: transform; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .orbit ellipse { fill: none; stroke: currentColor; stroke-width: 1.4; opacity: .45; }
 .orbit .moon { fill: currentColor; }
 .orbit button { position: absolute; width: 2.6rem; height: 2.6rem; margin: -1.3rem; border: 0; background: none; cursor: pointer; color: inherit; }
@@ -128,4 +146,3 @@ canvas, .words, .scene, .copy, .marks, .veil { position: absolute; inset: 0; wid
   .menu a:nth-child(2), .menu a:nth-child(3) { display: none; }
   .marks svg { width: 10rem; height: 10rem; margin: -5rem; }
 }
-@media (prefers-reduced-motion: reduce) { .veil img { animation: none; } }
