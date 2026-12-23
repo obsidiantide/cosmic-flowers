@@ -1,21 +1,20 @@
 import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
 import { CustomEase } from 'gsap/CustomEase'
-import Lenis from 'lenis'
 import { Color } from 'three'
+import { createLoader } from './loader.js'
 import { createGround } from './ground.js'
 import { createWorld } from './world.js'
 import { OUTLINE, STROKES } from './logo.js'
 
-gsap.registerPlugin(ScrollTrigger, SplitText, CustomEase)
+gsap.registerPlugin(SplitText, CustomEase)
 CustomEase.create('press', 'M0,0 C0.5,0 0.72,0.2 0.8,0.55 0.88,0.9 0.95,1 1,1')
 
 const $ = (s) => document.querySelector(s)
 const $$ = (s) => [...document.querySelectorAll(s)]
 const query = new URLSearchParams(location.search)
 const still = query.has('still') // used by the frame-by-frame check
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches // no idle floating; scrolling stays smooth either way
 const lerp = (a, b, t) => a + (b - a) * t
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -26,7 +25,7 @@ history.scrollRestoration = 'manual'
 /* ------------------------------------------------------------------ data */
 const END = 97
 const tall = innerWidth < innerHeight // phones get their own composition
-const STOPS = [0, 22, 40, 56, 73, END] // a resting point inside each of the six sections
+const STOPS = [0, 22, 40, 56, 73.5, END] // a resting point inside each of the six sections
 const COBALT = '#1c0fa6', STEEL = '#d5d7db', PEARL = '#cfcbd8'
 const SHADES = [
   { name: 'Qırmızı', rose: '#cf0626', bg: '#f4b9c4', ink: '#8c0019' },
@@ -54,30 +53,33 @@ try {
 } catch { /* nothing in the cart yet */ }
 
 /* ------------------------------------------------------------------ boot */
-const stage = $('.stage')
+const stage = $('.stage'), loader = createLoader($('.veil'))
+loader.to(0.25)
 const [ground, W] = await Promise.all([
   (async () => createGround($('#ground')))(), // async, so a failure lands in the catch below
-  createWorld($('#scene')),
+  createWorld($('#scene'), (k) => loader.to(0.25 + k * 0.4)),
   document.fonts.load('700 40px "Unbounded Variable"', 'CosmicMöhürı'),
   document.fonts.load('500 20px "Onest Variable"', 'Bakıə'),
 ]).catch((e) => {
   goStill() // no WebGL: a still page with every link in place
   throw e
 })
+const flow = { t: 0, v: 0, max: 1, glide: null } // where the animation is, as opposed to where the scrollbar is
 let vw = 1, vh = 1, rem = 10, view = 5, ax = 1, hero = { x: 0, y: 0, s: 1 }
 
 function goStill() {
   document.documentElement.classList.add('flat')
-  $('.veil').remove()
+  loader.fade()
 }
 
-/* Sharpness steps down until the graphics card keeps up. */
-const SHARP = [1.5, 1.25, 1, 0.8, 0.65].map((q) => Math.min(q, devicePixelRatio || 1)).filter((q, i, a) => a.indexOf(q) === i)
-let sharp = 0
-function applySharpness() {
-  ground.resize(vw, vh, Math.min(SHARP[sharp], 1.25))
-  W.renderer.setPixelRatio(SHARP[sharp])
-  W.renderer.setSize(vw, vh, false)
+/* Full sharpness always, except while things move on a card that cannot keep up: then a smaller part of
+   the same canvas is drawn and stretched. Nothing is reallocated, so switching costs nothing. */
+const detail = { now: 1, moving: 1, rest: 0 }
+function setDetail(k) {
+  if (k === detail.now) return
+  detail.now = k
+  W.setDetail(k)
+  ground.setDetail(k)
 }
 
 function resize() {
@@ -88,7 +90,12 @@ function resize() {
   view = tall ? Math.max(5, 3.9 / aspect) : 5 // world units across the height
   ax = tall ? 1 : aspect / 1.6
   W.frameView(aspect, view)
-  applySharpness()
+  const d = Math.min(devicePixelRatio || 1, 1.75)
+  ground.resize(vw, vh, Math.min(d, 1.5))
+  W.resize(vw, vh, d)
+  ground.setDetail(detail.now)
+  W.setDetail(detail.now)
+  flow.max = Math.max(1, document.documentElement.scrollHeight - innerHeight)
   const o = $('.hero-word .o').getBoundingClientRect(), cy = $('.hero-word span:nth-child(3)').getBoundingClientRect()
   hero = { x: ((o.left + o.width / 2 - vw / 2) / vh) * view, y: ((vh / 2 - (cy.top + cy.height * 0.535)) / vh) * view, s: ((o.width * 0.535) / vh) * view }
 }
@@ -234,30 +241,32 @@ function build() {
 /* ------------------------------------------------------------------ frame */
 const mouse = { x: 0, y: 0, tx: 0, ty: 0 }
 const drag = { on: false, v: 0, a: 0, x: 0 }
-const intro = { k: 0 }
+const intro = { k: 0, pop: 0 } // the seal arrives from the loader flat, then tips to show it is solid
 const pearl = new Color(PEARL), blue = new Color(SHADES[2].rose)
-const [hh, , mm] = $('.clock').children
-let clockText = '', inkKey = ''
+const reel = $('.reel')
+reel.innerHTML = Array.from({ length: 15 }, (_, i) => `<span>${String((10 + i) % 24).padStart(2, '0')}</span>`).join('')
+let inkKey = ''
 
-function frame(t) {
+function frame(t, dt = 1 / 60) {
   const T = tl.time()
   const idle = calm || still ? 0 : t
-  mouse.x += (mouse.tx - mouse.x) * 0.07
-  mouse.y += (mouse.ty - mouse.y) * 0.07
-  if (!drag.on) { drag.a += drag.v; drag.v *= 0.95 }
+  const ease = 1 - Math.exp(-4.4 * dt)
+  mouse.x += (mouse.tx - mouse.x) * ease
+  mouse.y += (mouse.ty - mouse.y) * ease
+  if (!drag.on) { drag.a += drag.v * dt * 60; drag.v *= Math.exp(-3.1 * dt) }
 
   if ((T < 9 || T > 28) && marks.firstChild) marks.replaceChildren()
 
   /* seal */
   const h = clamp(1 - (T - 6) / 6.5) // 1 while the seal is the "o" of Cosmic
   const hk = gsap.parseEase('power2.inOut')(h)
-  const drop = 1 - intro.k
+  const pop = intro.pop
   const x = S.x + hero.x * hk, y = S.y + hero.y * hk, sc = lerp(S.sc, hero.s, hk)
-  const shown = S.wax > 0.002 && T < 33
+  const shown = S.wax > 0.002 && T < 33 && intro.k > 0
   W.table.visible = shown
-  W.table.position.set(x, y + drop * 0.6, drop * 5)
-  W.table.rotation.set(S.tilt - mouse.y * 0.28 * (0.4 + 0.6 * hk) - drop * 1.1, mouse.x * 0.34 * (0.3 + 0.7 * hk) + drop * 1.4, 0)
-  W.seal.rotation.z = S.turn - 0.5 + drop * 2.4 + (T < 6 ? Math.sin(idle * 0.5) * 0.05 * h : 0)
+  W.table.position.set(x, y, pop * 0.5)
+  W.table.rotation.set(S.tilt - mouse.y * 0.28 * (0.4 + 0.6 * hk) - pop * 0.42, mouse.x * 0.34 * (0.3 + 0.7 * hk) + pop * 0.55, 0)
+  W.seal.rotation.z = S.turn - 0.5 + (T < 6 ? Math.sin(idle * 0.5) * 0.05 * h : 0)
   W.seal.scale.setScalar(sc)
   W.sealWax.morphTargetInfluences[0] = S.blob
   W.sealInlay.visible = S.inlay > 0.01
@@ -301,9 +310,9 @@ function frame(t) {
     W.wrap.rotation.z = 0
     W.bouquet.rotateZ(S.brot + mouse.x * 0.35)
   }
-  const sx = S.shake ? Math.sin(T * 70) * S.shake * 0.05 : 0
+  const sx = S.shake ? Math.sin(T * 11) * S.shake * 0.05 : 0
   W.camera.position.x = sx
-  W.camera.position.y = S.shake ? Math.cos(T * 90) * S.shake * 0.07 : 0
+  W.camera.position.y = S.shake ? Math.cos(T * 14) * S.shake * 0.07 : 0
   W.key.position.set(-3 + mouse.x * 2.5, 5 - mouse.y * 1.5, 7)
   W.renderer.toneMappingExposure = lerp(1.05, 0.9, clamp((S.time - 1080) / 200) * (T < 84 ? 1 : 0))
 
@@ -324,7 +333,7 @@ function frame(t) {
   const wrapSh = clamp((T - 88) / 5)
   const ct = Math.cos(S.tilt)
   const shadow = shown
-    ? { x: x / view + 0.012 + drop * 0.05, y: y / view - lerp(0.03, 0.045, 1 - hk) - drop * 0.08, s: (sc / view) * lerp(1.0, 0.72, S.blob) * 1.02, sy: Math.max(ct, 0.2) * 1.05, k: 0.42 * S.wax * intro.k * (T > 28.4 ? clamp(1 - (T - 28.4) / 0.8) : 1), blur: lerp(0.16, 0.3, hk), rot: S.turn - 0.5 }
+    ? { x: x / view + 0.012 + pop * 0.01, y: y / view - lerp(0.03, 0.045, 1 - hk) - pop * 0.02, s: (sc / view) * lerp(1.0, 0.72, S.blob) * 1.02, sy: Math.max(ct, 0.2) * 1.05, k: 0.42 * S.wax * intro.k * (T > 28.4 ? clamp(1 - (T - 28.4) / 0.8) : 1), blur: lerp(0.16, 0.3, hk), rot: S.turn - 0.5 }
     : { x: tall ? 0 : (2.1 * ax + 0.1) / view, y: (S.by - 1.47 * bunchScale) / view, s: (1.19 * bunchScale) / view, sy: 0.16, k: wrapSh * 0.26, blur: 0.75, rot: 0 }
   ground.draw({ a, b, wipe, shadow, mouse })
 
@@ -335,9 +344,10 @@ function frame(t) {
     stage.style.setProperty('--ink', inkC)
     stage.style.setProperty('--on', on)
   }
-  const m = Math.round(S.time / 10) * 10
-  const txt = String(Math.floor(m / 60) % 24).padStart(2, '0') + String(m % 60).padStart(2, '0')
-  if (txt !== clockText) { clockText = txt; hh.textContent = txt.slice(0, 2); mm.textContent = txt.slice(2) }
+  if (T > 62 && T < 87) {
+    const h = (S.time - 600) / 60, i = Math.floor(h), f = clamp((h - i - 0.34) / 0.32) // hours roll like an odometer
+    reel.style.transform = `translate3d(0, ${(-(i + f * f * (3 - 2 * f)) / 15) * 100}%, 0)`
+  }
 
   /* orbit nav */
   let q = 0
@@ -352,12 +362,19 @@ function frame(t) {
 const moonEl = $('.moon'), marks = $('.marks')
 
 /* ------------------------------------------------------------------ interactions */
-let lenis
 const goTo = (i) => {
-  const y = (STOPS[i] / END) * (document.documentElement.scrollHeight - innerHeight)
-  if (lenis) lenis.scrollTo(y, { duration: 2.4 })
-  else scrollTo({ top: y, behavior: 'smooth' })
+  const glide = { t: flow.t }
+  if (flow.glide) gsap.killTweensOf(flow.glide)
+  flow.glide = glide
+  scrollTo({ top: (STOPS[i] / END) * flow.max, behavior: 'instant' })
+  gsap.to(glide, { t: STOPS[i], duration: 1.4 + Math.abs(STOPS[i] - flow.t) * 0.03, ease: 'sine.inOut', onComplete: () => { if (flow.glide === glide) flow.glide = null } })
 }
+for (const k of ['wheel', 'touchstart', 'keydown']) addEventListener(k, () => {
+  if (!flow.glide) return
+  gsap.killTweensOf(flow.glide) // the visitor takes over mid-flight
+  flow.glide = null
+  scrollTo({ top: (flow.t / END) * flow.max, behavior: 'instant' })
+}, { passive: true })
 STOPS.forEach((_, i) => {
   const b = document.createElement('button'), an = Math.PI + (i / 6) * Math.PI * 2
   b.type = 'button'
@@ -441,10 +458,56 @@ function setShade(i, e) {
 }
 setShade(0)
 
+/* ------------------------------------------------------------------ scroll → animation */
+const PULL = 7.5
+/** The scrollbar only says where to go. The animation gets there on a critically damped spring, solved exactly,
+    so wheel ticks melt into one movement and 60 Hz and 144 Hz screens show the same motion. */
+function follow(dt) {
+  const goal = flow.glide ? flow.glide.t : clamp(scrollY / flow.max) * END
+  const d = clamp(flow.t - goal, -9, 9), far = flow.t - d // far flings play through fast instead of skipping frames
+  const c = flow.v + PULL * d, e = Math.exp(-PULL * dt)
+  flow.t = far + (d + c * dt) * e
+  flow.v = (flow.v - PULL * c * dt) * e
+  if (Math.abs(flow.t - goal) < 2e-4 && Math.abs(flow.v) < 2e-3) { flow.t = goal; flow.v = 0 }
+}
+
+const pace = { dts: [], before: 0, done: false }
+/** Trims detail in motion if frames still arrive late, and undoes it if that did not help (a phone saving power, for instance). */
+function watchPace(dt) {
+  if (Math.abs(flow.v) > 0.5 || drag.on) detail.rest = 0
+  else detail.rest += dt
+  const moving = detail.rest < 0.12
+  setDetail(moving ? detail.moving : 1)
+  if (!moving || pace.done) return
+  if (pace.dts.push(dt) < 40) return
+  const mid = pace.dts.sort((a, b) => a - b)[24]
+  pace.dts = []
+  if (pace.before && mid > pace.before * 0.92) { detail.moving = pace.was; pace.done = true; return }
+  pace.before = 0
+  if (mid < 1 / 50) return
+  if (detail.moving <= 0.5) { pace.done = true; return }
+  pace.before = mid
+  pace.was = detail.moving
+  detail.moving = Math.max(0.5, detail.moving * 0.8)
+}
+
+let last = 0, clock = 0
+function loop(now) {
+  requestAnimationFrame(loop)
+  const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05) // after a stall carry on from here instead of jumping
+  last = now
+  clock += dt
+  follow(dt)
+  tl.time(flow.t)
+  frame(clock, dt)
+  watchPace(dt)
+}
+
 /* ------------------------------------------------------------------ start */
-/** Draws the heavy scenes behind the veil: uploads everything to the card, so nothing stalls mid-scroll, and times it. */
+/** Draws every scene behind the loader, so nothing is compiled or uploaded mid-scroll, and times the heaviest two. */
 async function warmUp() {
   const gl = W.renderer.getContext(), px = new Uint8Array(4)
+  const breathe = () => new Promise((ok) => setTimeout(ok))
   const cost = (t) => {
     const s = performance.now()
     tl.time(t)
@@ -452,76 +515,67 @@ async function warmUp() {
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px) // waits for the card to finish
     return performance.now() - s
   }
+  intro.k = 1
   W.scene.traverse((o) => (o.visible = true))
   await W.renderer.compileAsync(W.scene, W.camera)
-  for (const t of [0.01, 18, 40, 56, 73, 84.5, END]) {
+  const scenes = [0.01, 18, 40, 56, 73, 84.5, END]
+  for (const [i, t] of scenes.entries()) {
     cost(t)
-    await new Promise((ok) => setTimeout(ok)) // keep the page responsive meanwhile
+    loader.to(0.7 + ((i + 1) / scenes.length) * 0.3)
+    await breathe()
   }
-  for (; ; sharp++) {
-    applySharpness()
-    cost(56)
-    const ms = Math.max(Math.min(cost(56.1), cost(56.2), cost(56.3)), Math.min(cost(END - 0.3), cost(END - 0.2), cost(END - 0.1)))
-    if (ms < 9) return true
-    if (sharp === SHARP.length - 1) return ms < 40
-  }
+  const best = (t) => Math.min(cost(t), cost(t - 0.1), cost(t - 0.2))
+  const ms = Math.max(best(56), best(END))
+  detail.moving = clamp(Math.sqrt(9 / ms), 0.5, 1)
+  if (detail.moving > 0.9) detail.moving = 1
+  intro.k = 0
+  tl.time(0)
+  frame(0)
+  return ms * detail.moving ** 2 < 70
 }
 
-/** Lowers sharpness if frames still arrive late, and goes back if that did not help (a phone saving power, for instance). */
-const pace = { last: 0, dts: [], before: 0, done: false }
-function watchPace(t) {
-  const dt = t - pace.last
-  pace.last = t
-  if (pace.done || dt > 0.25) return
-  pace.dts.push(dt)
-  if (pace.dts.length < 45) return
-  const mid = pace.dts.sort((a, b) => a - b)[30]
-  pace.dts = []
-  if (pace.before && mid > pace.before * 0.9) { sharp--; pace.done = true; return applySharpness() }
-  pace.before = 0
-  if (mid < 1 / 48) return
-  if (sharp === SHARP.length - 1) { pace.done = true; return }
-  pace.before = mid
-  sharp++
-  applySharpness()
+/** The wax seal of the loader flies into the word and becomes the 3D one. */
+async function enter() {
+  await loader.done()
+  const k = vh / view
+  const land = { x: hero.x * k, y: -hero.y * k, unit: hero.s * k * 1.015 }
+  const go = (window.__cosmic.go = gsap.timeline())
+  loader.fly(go, land, 0)
+  go.set(intro, { k: 1 }, 1.02)
+  if (!calm) go.to(intro, { keyframes: [{ pop: 1, duration: 0.32, ease: 'power2.out' }, { pop: 0, duration: 1.5, ease: 'elastic.out(1, .45)' }] }, 1.2)
+  go.fromTo(heroL, { yPercent: 46, autoAlpha: 0, scale: 0.86 }, { yPercent: 0, autoAlpha: 1, scale: 1, duration: 1.05, stagger: 0.06, ease: 'expo.out' }, 0.5)
+  go.fromTo('.c1 > *', { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.09, ease: 'power3.out' }, 0.95)
+  go.fromTo('.bar', { y: -26, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: 'power3.out' }, 0.95)
+  go.call(() => document.documentElement.classList.remove('loading'), null, 1.1)
 }
 
+$('.track').style.height = tall ? END * 10.5 + 'lvh' : END * 12.5 + 'vh'
 resize()
 build()
-$('.track').style.height = tall ? END * 10.5 + 'lvh' : END * 12.5 + 'vh'
 let size = vw + '×' + vh
 addEventListener('resize', () => {
   if (innerWidth < innerHeight !== tall) return location.reload() // turned the phone: other composition
+  flow.max = Math.max(1, document.documentElement.scrollHeight - innerHeight)
   if (stage.clientWidth + '×' + stage.clientHeight === size) return // only the address bar moved
   resize()
   size = vw + '×' + vh
-  ScrollTrigger.refresh()
 })
+
 if (still) {
   intro.k = 1
   $('.veil').remove()
+  document.documentElement.classList.remove('loading')
   tl.time(0.001).time(0)
-  window.__cosmic = { at: (t) => { tl.time(t); frame(t); W.renderer.getContext().finish() }, S, setShade, live, tl, W, END }
+  window.__cosmic = { at: (t) => { tl.time(t); frame(t); W.renderer.getContext().finish() }, S, setShade, live, tl, W, END, intro }
 } else if (!(await warmUp()) && !query.has('force')) {
-  tl.time(0)
   goStill()
 } else {
   tl.time(0.001).time(0)
   scrollTo(0, 0)
-  const touch = matchMedia('(pointer: coarse)').matches
-  if (!calm && !touch) {
-    lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 0.9 })
-    lenis.on('scroll', ScrollTrigger.update)
-    gsap.ticker.add((t) => lenis.raf(t * 1000))
-  }
-  gsap.ticker.lagSmoothing(0)
-  ScrollTrigger.config({ ignoreMobileResize: true })
-  // Lenis already smooths the wheel, a second delay on top would feel like lag
-  ScrollTrigger.create({ trigger: '.track', start: 0, end: 'bottom bottom', scrub: touch && !calm ? 0.3 : true, animation: tl })
-  gsap.ticker.add((t) => { watchPace(t); frame(t) })
-  gsap.to('.veil', { autoAlpha: 0, duration: 0.6, ease: 'power1.out' })
-  gsap.to(intro, { k: 1, duration: calm ? 0 : 1.7, ease: 'power3.out', delay: 0.15 })
-  if (!calm) gsap.from('.hero-word', { autoAlpha: 0, duration: 1.2, ease: 'power3.out', delay: 0.25 })
-  if (location.hash) goTo(Math.max(0, +location.hash.slice(2) - 1 || 0))
-  window.__cosmic = { sharpness: () => SHARP[sharp], time: () => tl.time() }
+  requestAnimationFrame((now) => { last = now; loop(now) })
+  gsap.ticker.lagSmoothing(100, 33)
+  window.__cosmic = { time: () => tl.time(), detail, flow }
+  if (query.has('fps')) import('./meter.js').then((m) => m.showMeter(W.renderer, detail, calm))
+  await enter()
+  if (/^#s[2-6]$/.test(location.hash)) goTo(location.hash[2] - 1)
 }

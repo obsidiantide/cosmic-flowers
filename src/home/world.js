@@ -33,7 +33,7 @@ function studio(renderer) {
 
 function petalMaterial() {
   const next = { uNext: { value: new THREE.Color(1, 1, 1) }, uWave: { value: 0 } } // recolours petal by petal, heart first
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.62, side: THREE.DoubleSide, envMapIntensity: 0.58 })
+  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.62, side: THREE.DoubleSide, sheen: 0.55, sheenRoughness: 0.45, envMapIntensity: 0.55 })
   m.userData.next = next
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, next)
@@ -52,7 +52,8 @@ function petalMaterial() {
   return m
 }
 
-export async function createWorld(canvas) {
+/** onLoad: called with 0…1 while the models download */
+export async function createWorld(canvas, onLoad) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.NeutralToneMapping
   renderer.toneMappingExposure = 1.05
@@ -64,20 +65,20 @@ export async function createWorld(canvas) {
   const key = new THREE.DirectionalLight(0xffffff, 2.6)
   key.position.set(-3, 5, 7)
   key.castShadow = true
-  key.shadow.mapSize.set(1024, 1024)
+  key.shadow.mapSize.set(2048, 2048)
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 18 })
   key.shadow.bias = -0.0006
   key.shadow.normalBias = 0.025
-  key.shadow.radius = 3
+  key.shadow.radius = 5
   scene.add(key, key.target)
 
   const kit = {}
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(models)
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(models, (e) => e.total && onLoad(e.loaded / e.total))
   gltf.scene.traverse((o) => o.isMesh && (kit[o.name] = o))
 
   const wax = new THREE.MeshPhysicalMaterial({ color: 0x1508a8, roughness: 0.36, clearcoat: 0.75, clearcoatRoughness: 0.22, envMapIntensity: 0.9, transparent: true })
   const silver = new THREE.MeshStandardMaterial({ color: 0xe9ebf0, roughness: 0.2, metalness: 1, transparent: true, side: THREE.DoubleSide })
-  const paperMat = new THREE.MeshStandardMaterial({ color: 0xd9dbe4, roughness: 0.42, metalness: 0.35, side: THREE.DoubleSide, envMapIntensity: 0.8 })
+  const paperMat = new THREE.MeshPhysicalMaterial({ color: 0xd9dbe4, roughness: 0.42, metalness: 0.35, side: THREE.DoubleSide, envMapIntensity: 0.8 })
   const lit = (m, cast = true) => { m.castShadow = cast; m.receiveShadow = true; return m }
 
   /* seal + stamp share one tilted table */
@@ -106,7 +107,7 @@ export async function createWorld(canvas) {
   spin.add(rose)
   const ring = lit(kit.orbit)
   ring.material = steel
-  const moon = lit(new THREE.Mesh(new THREE.SphereGeometry(0.13, 28, 18), lacquer.clone()))
+  const moon = lit(new THREE.Mesh(new THREE.SphereGeometry(0.13, 40, 24), lacquer.clone()))
   const halo = new THREE.Group()
   halo.add(ring, moon)
   planet.add(spin, halo)
@@ -124,7 +125,7 @@ export async function createWorld(canvas) {
   badge.position.set(0, -0.53, -0.8)
   badge.rotation.x = Math.PI / 2 - 0.12
   wrap.add(badge)
-  const many = new THREE.InstancedMesh(kit.rose_small.geometry, petalMaterial(), N)
+  const many = new THREE.InstancedMesh(rose.geometry, petalMaterial(), N)
   many.castShadow = many.receiveShadow = true
   many.frustumCulled = false
   bouquet.add(wrap, many)
@@ -143,7 +144,7 @@ export async function createWorld(canvas) {
       from: new THREE.Vector3(Math.cos(a) * (3 + (i % 4)), Math.sin(a) * (2 + (i % 3)), 4 + (i % 5) * 0.7),
     }
   })
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), SC = new THREE.Vector3(), E = new THREE.Euler(), probe = new THREE.Mesh(kit.rose_small.geometry)
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), SC = new THREE.Vector3(), E = new THREE.Euler(), probe = new THREE.Mesh(rose.geometry)
   let last = -1
   function assemble(k) {
     if (Math.abs(k - last) < 1e-5) return
@@ -171,5 +172,20 @@ export async function createWorld(canvas) {
     camera.updateProjectionMatrix()
   }
 
-  return { frameView, renderer, scene, camera, key, table, seal, sealWax, sealInlay, wax, silver, stamp, planet, spin, rose, halo, ring, moon, bouquet, wrap, assemble }
+  let w = 1, h = 1
+  function resize(cssW, cssH, ratio) {
+    w = cssW
+    h = cssH
+    renderer.setPixelRatio(ratio)
+    renderer.setSize(w, h, false)
+  }
+  /** k < 1 draws into the lower left part of the canvas and stretches it over the stage */
+  function setDetail(k) {
+    renderer.setViewport(0, 0, w * k, h * k)
+    renderer.setScissor(0, 0, w * k, h * k)
+    renderer.setScissorTest(k < 1)
+    canvas.style.transform = k < 1 ? `scale(${1 / k})` : ''
+  }
+
+  return { frameView, resize, setDetail, renderer, scene, camera, key, table, seal, sealWax, sealInlay, wax, silver, stamp, planet, spin, rose, halo, ring, moon, bouquet, wrap, assemble }
 }

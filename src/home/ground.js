@@ -93,6 +93,13 @@ export function createGround(canvas) {
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.uniform2f(U.uRes, canvas.width, canvas.height)
     },
+    setDetail(k) {
+      const w = Math.round(canvas.width * k), h = Math.round(canvas.height * k)
+      last = ''
+      gl.viewport(0, 0, w, h)
+      gl.uniform2f(U.uRes, w, h)
+      canvas.style.transform = k < 1 ? `scale(${canvas.width / w}, ${canvas.height / h})` : ''
+    },
     /** a/b: {c:[r,g,b], m:metal}; wipe: {s,x,y,rot}; shadow: {x,y,s,sy,k,blur,rot}; screen units are fractions of height */
     draw({ a, b, wipe, shadow, mouse }) {
       // nothing moved: keep the picture that is already there

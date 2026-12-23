@@ -75,7 +75,7 @@ def raw_mesh(name, V, F, mat, uv=None, shape=None):
 
 # ---------------------------------------------------------------- wax seal
 outline = np.array(T['outline'])
-NA = 240
+NA = 360
 ang = np.arctan2(outline[:, 1], outline[:, 0])
 rad = np.hypot(outline[:, 0], outline[:, 1])
 o_ = np.argsort(ang)
@@ -104,7 +104,7 @@ def seal_z(x, y):
     return seal_height(r, a, np.interp(a, A, R, period=2 * math.pi))
 
 
-fr = np.r_[np.linspace(.004, .70, 20), np.linspace(.72, 1, 26)]
+fr = np.r_[np.linspace(.004, .70, 34), np.linspace(.715, 1, 40)]
 rows, blob, uv = [], [], []
 for f in fr:
     ff = f if f < .7 else .7 + .3 * math.sin((f - .7) / .3 * math.pi / 2)
@@ -112,7 +112,7 @@ for f in fr:
     rows.append(np.c_[r * np.cos(A), r * np.sin(A), seal_height(r, A, R)])
     rb = .62 * ff * (1 + .03 * np.sin(3 * A + 1) + .02 * np.sin(5 * A))
     blob.append(np.c_[rb * np.cos(A), rb * np.sin(A), np.full(NA, .40 * math.sqrt(max(0, 1 - ff ** 2.2)) ** 1.15)])
-for f in np.linspace(1, .004, 7)[1:]:
+for f in np.linspace(1, .004, 14)[1:]:
     rows.append(np.c_[R * f * np.cos(A), R * f * np.sin(A), -.028 * np.sin(np.full(NA, (1 - f) * 3)).clip(0, 1) - .004])
     blob.append(np.c_[.62 * f * np.cos(A), .62 * f * np.sin(A), np.full(NA, -.01)])
 V = np.vstack(rows)
@@ -251,7 +251,6 @@ def make_rose(name, nu, nv):
 
 
 rose = make_rose('rose', 17, 15)
-rose_small = make_rose('rose_small', 11, 9)    # the bouquet draws this one 19 times
 
 # ---------------------------------------------------------------- orbit ring (flattened tube)
 def lathe(name, prof, n, mat, sx=1, sy=1):
@@ -275,14 +274,14 @@ def rounded(points, k=7):
     return out + [P[-1]]
 
 
-head = lathe('stamp_head', rounded([(.001, 0), (.76, 0), (.80, .05), (.80, .20), (.70, .27), (.30, .33), (.22, .46), (.24, .52), (.001, .53)], 5), 72, SILVER)
-handle = lathe('stamp_handle', rounded([(.001, .52), (.20, .52), (.17, .70), (.24, 1.05), (.36, 1.45), (.37, 1.75), (.24, 1.98), (.001, 2.02)], 6), 64, WAX)
+head = lathe('stamp_head', rounded([(.001, 0), (.76, 0), (.80, .05), (.80, .20), (.70, .27), (.30, .33), (.22, .46), (.24, .52), (.001, .53)]), 96, SILVER)
+handle = lathe('stamp_handle', rounded([(.001, .52), (.20, .52), (.17, .70), (.24, 1.05), (.36, 1.45), (.37, 1.75), (.24, 1.98), (.001, 2.02)], 10), 96, WAX)
 
 # ---------------------------------------------------------------- bouquet paper
 def sheet(name, seed, spread, rot, lift):
     r_ = np.random.default_rng(seed)
     ph = r_.random(4) * 6.28
-    nu, nv = 120, 36
+    nu, nv = 120, 40
     u, v = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv))
     a = rot + u * spread * (.55 + .45 * smooth(0, .5, v))
     edge = 1 - .30 * np.abs(u) ** 1.7 + .03 * np.sin(u * 9 + ph[0])
@@ -311,8 +310,7 @@ def export(name, objs):
     print(name, os.path.getsize(os.path.join(OUT, name)) // 1024, 'KB')
 
 
-export('raw.glb', [seal, inlay, rose, rose_small, orbit, head, handle, *sheets, band])
-rose_small.hide_set(True)
+export('raw.glb', [seal, inlay, rose, orbit, head, handle, *sheets, band])
 seal.location.x = inlay.location.x = 0
 for o, x in ((rose, 3.4), (orbit, 3.4), (head, 6), (handle, 6), *((p, 8.6) for p in [*sheets, band])):
     o.location.x = x
