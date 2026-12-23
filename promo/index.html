@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1512" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="description" content="Cosmic, цветочный бутик в Баку. Доставка букетов с 10:00 до 00:00." />
+    <meta name="theme-color" content="#d5d7db" />
+    <title>Cosmic · роза стала планетой</title>
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body>
+    <div class="track">
+      <div class="stage">
+        <canvas id="ground" aria-hidden="true"></canvas>
+
+        <main class="words">
+          <section id="s1" class="scene" aria-label="Cosmic">
+            <h1 class="giant hero-word" aria-label="Cosmic"><span>C</span><i class="o"></i><span>s</span><span>m</span><span>i</span><span>c</span></h1>
+          </section>
+          <section id="s2" class="scene" aria-label="Оттиск"><h2 class="giant">Оттиск</h2></section>
+          <section id="s3" class="scene" aria-label="Роза-планета">
+            <h2 class="duo"><span class="giant a">Роза</span><span class="giant b">планета</span></h2>
+          </section>
+          <section id="s4" class="scene" aria-label="Оттенок розы"><h2 class="giant shade">Алый</h2></section>
+          <section id="s5" class="scene" aria-label="Доставка с 10:00 до 00:00"><h2 class="giant clock"><b>10</b><em>:</em><b>00</b></h2></section>
+          <section id="s6" class="scene" aria-label="Букет"><h2 class="giant" aria-label="Букет">Бу<br />кет</h2></section>
+        </main>
+
+        <div class="marks" aria-hidden="true"></div>
+        <canvas id="scene" aria-hidden="true"></canvas>
+
+        <div class="copy">
+          <div class="c c1">
+            <p>Цветочный бутик в&nbsp;Баку. Здесь у&nbsp;роз своя&nbsp;орбита.</p>
+          </div>
+          <div class="c c2">
+            <p>Воск ещё тёплый. Осталось приложить&nbsp;знак.</p>
+            <p class="hint">Кликните в&nbsp;любом месте, чтобы поставить свою&nbsp;печать.</p>
+          </div>
+          <div class="c c3">
+            <p>В&nbsp;нашем знаке бутон стал планетой и&nbsp;обзавёлся собственной&nbsp;орбитой.</p>
+          </div>
+          <div class="c c4">
+            <p>Покрутите розу и&nbsp;выберите оттенок. Какие цветы есть сегодня, подскажет флорист.</p>
+            <div class="swatches" role="radiogroup" aria-label="Оттенок"></div>
+            <a class="btn ask" target="_blank" rel="noreferrer">Спросить про этот оттенок</a>
+          </div>
+          <div class="c c5">
+            <p>Доставляем по&nbsp;Баку с&nbsp;десяти утра до&nbsp;полуночи.</p>
+          </div>
+          <div class="c c6">
+            <p>Расскажите флористу, кому и&nbsp;когда. Дальше&nbsp;мы.</p>
+            <a class="btn order" target="_blank" rel="noreferrer">Написать в WhatsApp</a>
+          </div>
+          <address class="c c6b">
+            <a href="tel:+994702220709">+994 70 222 07 09</a>
+            <a href="https://instagram.com/cosmic.baku" target="_blank" rel="noreferrer">@cosmic.baku</a>
+            <span>Ağ Şəhər, Xəqani Rüstəmov 8<br />10:00 – 00:00</span>
+          </address>
+        </div>
+
+        <header class="bar">
+          <a class="home" href="#s1">Cosmic</a>
+          <nav class="orbit" aria-label="Секции">
+            <svg viewBox="0 0 220 44" aria-hidden="true"><ellipse cx="110" cy="22" rx="106" ry="17" /><circle class="moon" r="6" /></svg>
+          </nav>
+          <a class="call order" target="_blank" rel="noreferrer">Заказать</a>
+        </header>
+        <div class="veil" aria-hidden="true"></div>
+      </div>
+    </div>
+  </body>
+</html>

@@ -24,6 +24,11 @@ npm run build    # сборка в dist/
 
 Пароль админки задаётся переменной `VITE_ADMIN_PASSWORD` (по умолчанию `cosmic-admin`).
 
+## Промо-страница
+
+`/promo/` — десктопная промо-страница (1512px) с 3D-печатью, `/promo/preview.html` — она же в окне 1512×945.
+Модели собираются скриптом `promo/blender/build.py` (`pip install bpy numpy`), сцена лежит в `promo/blender/cosmic-logo.blend`.
+
 ## Что заменить перед запуском
 
 - Фото букетов: `/admin` → Букеты → Изменить
