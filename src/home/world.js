@@ -1,14 +1,12 @@
 /* Three.js scene built from the Blender models packed into cosmic.glb */
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
-import models from './cosmic.glb?url'
+import { loadAssets } from './assets.js'
 
 const FOV = 24
 const N = 19
 
 /** photo-studio environment: long soft boxes on a dark room, so silver and wax get crisp reflections */
-function studio(renderer) {
+function studio(renderer, size) {
   const s = new THREE.Scene()
   s.background = new THREE.Color(0.16, 0.165, 0.2)
   const panel = (x, y, z, w, h, k, tint = [1, 1, 1]) => {
@@ -26,33 +24,47 @@ function studio(renderer) {
   panel(0, 9, 1, 10, 1.4, 3)
   panel(2, 1, 10, 3, 3, 0.9)
   const g = new THREE.PMREMGenerator(renderer)
-  const t = g.fromScene(s, 0.025).texture
+  const t = g.fromScene(s, 0.025, 0.1, 100, { size }).texture
   g.dispose()
   return t
 }
 
-function petalMaterial() {
-  const next = { uNext: { value: new THREE.Color(1, 1, 1) }, uWave: { value: 0 } } // recolours petal by petal, heart first
-  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.62, side: THREE.DoubleSide, sheen: 0.55, sheenRoughness: 0.45, envMapIntensity: 0.55 })
-  m.userData.next = next
+/* Contact shading baked in Blender: how much sky a point sees. Applied the way three.js applies an aoMap, but per vertex,
+   so it can follow the morph from bud to bloom. */
+const AO = THREE.ShaderChunk.aomap_fragment.replace('#ifdef USE_AOMAP', '{').replace(/#endif\s*$/, '}').replace(/float ambientOcclusion = .*;/, 'float ambientOcclusion = mix(.18, 1., clamp(vOpen, 0., 1.));')
+
+/** open: GLSL for the visible share of the sky, from the attribute `ao` */
+function contact(m, open, extra) {
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, next)
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPetal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPetal = uv;')
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPetal; uniform vec3 uNext; uniform float uWave;').replace(
-      '#include <color_fragment>',
-      `#include <color_fragment>
-      { // glTF flips v, so layer 0 (heart) sits at v = 1
-        float layer = 1. - vPetal.y, along = vPetal.x;
-        diffuseColor.rgb = mix(diffuseColor.rgb, uNext, smoothstep(0., .06, uWave * 1.5 - layer - along * .38));
-        diffuseColor.rgb *= mix(.20, 1., smoothstep(.10, .92, along)) * mix(.78, 1.05, layer);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25 + .035, smoothstep(.86, 1., along));
-      }`,
-    )
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 ao; varying float vOpen;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvOpen = ${open};`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOpen;').replace('#include <aomap_fragment>', AO)
+    extra?.(sh)
   }
+  m.customProgramCacheKey = () => open + !!extra
   return m
 }
 
-/** onLoad: called with 0…1 while the models download */
+function petalMaterial(tex) {
+  const next = { uNext: { value: new THREE.Color(1, 1, 1) }, uWave: { value: 0 } } // recolours petal by petal, heart first
+  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.6, sheen: 1, sheenRoughness: 0.5, sheenColor: new THREE.Color(0.055, 0.045, 0.055), envMapIntensity: 0.55, normalMap: tex.petal, normalScale: new THREE.Vector2(0.55, 0.55), map: tex.petalTone })
+  m.userData.next = next
+  return contact(m, 'mix(ao.x, ao.y, clamp(morphTargetInfluences[0], 0., 1.))', (sh) => {
+    Object.assign(sh.uniforms, next)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 petal; varying vec2 vPetal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPetal = petal;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPetal; uniform vec3 uNext; uniform float uWave;').replace(
+      '#include <map_fragment>',
+      `{ // glTF flips v, so layer 0 (heart) sits at v = 1
+        float layer = 1. - vPetal.y, along = vPetal.x;
+        diffuseColor.rgb = mix(diffuseColor.rgb, uNext, smoothstep(0., .06, uWave * 1.5 - layer - along * .38));
+        diffuseColor.rgb *= mix(.28, 1., smoothstep(.06, .9, along)) * mix(.82, 1.05, layer);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.22 + .03, smoothstep(.88, 1., along));
+      }
+      #include <map_fragment>`,
+    )
+  })
+}
+
+/** onLoad: called with 0…1 while the models and textures download */
 export async function createWorld(canvas, onLoad) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.NeutralToneMapping
@@ -60,25 +72,37 @@ export async function createWorld(canvas, onLoad) {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   const scene = new THREE.Scene()
-  scene.environment = studio(renderer)
+  const small = Math.min(innerWidth, innerHeight) < 600
+  scene.environment = studio(renderer, small ? 256 : 512) // crisp reflections in the silver
   const camera = new THREE.PerspectiveCamera(FOV, 1.6, 0.5, 60)
   const key = new THREE.DirectionalLight(0xffffff, 2.6)
   key.position.set(-3, 5, 7)
   key.castShadow = true
-  key.shadow.mapSize.set(2048, 2048)
+  const map = small || renderer.capabilities.maxTextureSize < 8192 ? 2048 : 4096
+  key.shadow.mapSize.set(map, map)
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 18 })
   key.shadow.bias = -0.0006
-  key.shadow.normalBias = 0.025
-  key.shadow.radius = 5
+  key.shadow.normalBias = 0.018
+  key.shadow.radius = map / 410
   scene.add(key, key.target)
 
-  const kit = {}
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(models, (e) => e.total && onLoad(e.loaded / e.total))
-  gltf.scene.traverse((o) => o.isMesh && (kit[o.name] = o))
+  const { kit, tex } = await loadAssets(onLoad)
+  for (const t of Object.values(tex)) if (t) t.anisotropy = renderer.capabilities.getMaxAnisotropy()
+  for (const t of [tex.petal, tex.petalTone]) if (t) t.channel = 1
+  // the exporter only knows numbered uv sets, so give the baked ones their names back
+  const name = (mesh, from, to) => mesh.geometry.setAttribute(to, mesh.geometry.getAttribute(from))
+  for (const k of ['rose', 'rose_far']) { name(kit[k], 'uv', 'petal'); name(kit[k], 'uv2', 'ao') }
+  for (const k of ['seal_wax', 'paper_a', 'paper_b', 'paper_c']) name(kit[k], 'uv1', 'ao')
+  name(kit.seal_inlay, 'uv', 'ao')
 
-  const wax = new THREE.MeshPhysicalMaterial({ color: 0x1508a8, roughness: 0.36, clearcoat: 0.75, clearcoatRoughness: 0.22, envMapIntensity: 0.9, transparent: true })
-  const silver = new THREE.MeshStandardMaterial({ color: 0xe9ebf0, roughness: 0.2, metalness: 1, transparent: true, side: THREE.DoubleSide })
-  const paperMat = new THREE.MeshPhysicalMaterial({ color: 0xd9dbe4, roughness: 0.42, metalness: 0.35, side: THREE.DoubleSide, envMapIntensity: 0.8 })
+  const WAX = { color: 0x1508a8, roughness: 0.36, clearcoat: 0.75, clearcoatRoughness: 0.2, envMapIntensity: 0.9 }
+  const dent = { normalMap: tex.wax, normalScale: new THREE.Vector2(0.5, 0.5), clearcoatNormalMap: tex.wax, clearcoatNormalScale: new THREE.Vector2(0.35, 0.35) }
+  const sealed = () => contact(new THREE.MeshPhysicalMaterial({ ...WAX, ...dent, transparent: true }), 'mix(ao.x, 1., clamp(morphTargetInfluences[0], 0., 1.))')
+  const wax = sealed()
+  const SILVER = { color: 0xe9ebf0, roughness: 0.17, metalness: 1, side: THREE.DoubleSide }
+  const inlaid = () => contact(new THREE.MeshStandardMaterial({ ...SILVER, transparent: true }), 'ao.x')
+  const silver = inlaid()
+  const paperMat = contact(new THREE.MeshPhysicalMaterial({ color: 0xd9dbe4, roughness: 0.42, metalness: 0.35, envMapIntensity: 0.9, normalMap: tex.paper, normalScale: new THREE.Vector2(0.5, 0.5) }), 'ao.x')
   const lit = (m, cast = true) => { m.castShadow = cast; m.receiveShadow = true; return m }
 
   /* seal + stamp share one tilted table */
@@ -89,10 +113,8 @@ export async function createWorld(canvas, onLoad) {
   sealInlay.material = silver
   seal.add(sealWax, sealInlay)
   const stamp = new THREE.Group()
-  const lacquer = wax.clone()
-  lacquer.transparent = false
-  const steel = silver.clone()
-  steel.transparent = false
+  const lacquer = new THREE.MeshPhysicalMaterial(WAX)
+  const steel = new THREE.MeshStandardMaterial(SILVER)
   kit.stamp_head.material = steel
   kit.stamp_handle.material = lacquer
   stamp.add(lit(kit.stamp_head), lit(kit.stamp_handle))
@@ -102,33 +124,39 @@ export async function createWorld(canvas, onLoad) {
   /* rose-planet */
   const planet = new THREE.Group()
   const rose = lit(kit.rose)
-  rose.material = petalMaterial()
+  rose.material = petalMaterial(tex)
   const spin = new THREE.Group()
   spin.add(rose)
   const ring = lit(kit.orbit)
   ring.material = steel
-  const moon = lit(new THREE.Mesh(new THREE.SphereGeometry(0.13, 40, 24), lacquer.clone()))
+  const moon = lit(new THREE.Mesh(new THREE.SphereGeometry(0.13, 96, 64), lacquer.clone()))
   const halo = new THREE.Group()
   halo.add(ring, moon)
   planet.add(spin, halo)
   scene.add(planet)
 
-  /* bouquet: the same rose, 19 times, thrown from orbit into the paper */
+  /* bouquet: the same rose modelled for a smaller size, 19 times, thrown from orbit into the paper */
   const bouquet = new THREE.Group()
   const wrap = new THREE.Group()
   for (const k of ['paper_a', 'paper_b', 'paper_c']) { kit[k].material = paperMat; wrap.add(lit(kit[k])) }
   kit.band.material = lacquer
   wrap.add(lit(kit.band))
   const badge = seal.clone()
-  badge.children.forEach((c) => { c.material = c.material.clone(); c.material.transparent = false })
+  badge.children.forEach((c, i) => { c.material = i ? inlaid() : sealed(); c.material.transparent = false })
   badge.scale.setScalar(0.42)
   badge.position.set(0, -0.53, -0.8)
   badge.rotation.x = Math.PI / 2 - 0.12
   wrap.add(badge)
-  const many = new THREE.InstancedMesh(rose.geometry, petalMaterial(), N)
-  many.castShadow = many.receiveShadow = true
-  many.frustumCulled = false
-  bouquet.add(wrap, many)
+  const many = new THREE.InstancedMesh(kit.rose_far.geometry, petalMaterial(tex), N)
+  many.receiveShadow = true
+  // shadows are blurred, so a plain version of the rose casts them: a quarter fewer triangles in the busiest scene
+  const shade = new THREE.InstancedMesh(kit.rose_shade.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), N)
+  shade.castShadow = true
+  shade.instanceMatrix = many.instanceMatrix
+  shade.onBeforeShadow = () => shade.geometry.setDrawRange(0, Infinity)
+  shade.onBeforeRender = () => shade.geometry.setDrawRange(0, 0)
+  many.frustumCulled = shade.frustumCulled = false
+  bouquet.add(wrap, many, shade)
   scene.add(bouquet)
   const COLS = ['#1b0fb0', '#cf0a2c', '#f3a9b9', '#f4eee4']
   const pick = [0, 1, 2, 1, 0, 3, 1, 0, 2, 0, 1, 3, 0, 2, 1, 0, 3, 1, 0]
@@ -138,13 +166,13 @@ export async function createWorld(canvas, onLoad) {
     many.setColorAt(i, new THREE.Color(COLS[pick[i]]))
     const open = 0.10 + 0.16 * Math.abs(Math.sin(i * 1.7))
     return {
-      p: dir.clone().multiply(new THREE.Vector3(0.92, 0.92, 0.8)).add(new THREE.Vector3(0, 0, 0.86)),
+      p: dir.clone().multiply(new THREE.Vector3(0.935, 0.935, 0.84)).add(new THREE.Vector3(0, 0, 0.86)),
       q: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.clone().lerp(new THREE.Vector3(0, 0, 1), 0.25).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a)),
-      s: 0.275 + 0.03 * Math.sin(i * 3.1), open, d: (N - 1 - i) / N,
+      s: 0.268 + 0.018 * Math.sin(i * 3.1), open, d: (N - 1 - i) / N,
       from: new THREE.Vector3(Math.cos(a) * (3 + (i % 4)), Math.sin(a) * (2 + (i % 3)), 4 + (i % 5) * 0.7),
     }
   })
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), SC = new THREE.Vector3(), E = new THREE.Euler(), probe = new THREE.Mesh(rose.geometry)
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), SC = new THREE.Vector3(), E = new THREE.Euler(), probe = new THREE.Mesh(kit.rose_far.geometry)
   let last = -1
   function assemble(k) {
     if (Math.abs(k - last) < 1e-5) return
@@ -162,6 +190,7 @@ export async function createWorld(canvas, onLoad) {
     })
     many.instanceMatrix.needsUpdate = true
     many.morphTexture.needsUpdate = true
+    shade.morphTexture = many.morphTexture
   }
   assemble(0)
 
@@ -187,5 +216,14 @@ export async function createWorld(canvas, onLoad) {
     canvas.style.transform = k < 1 ? `scale(${1 / k})` : ''
   }
 
-  return { frameView, resize, setDetail, renderer, scene, camera, key, table, seal, sealWax, sealInlay, wax, silver, stamp, planet, spin, rose, halo, ring, moon, bouquet, wrap, assemble }
+  /** for cards that need the time elsewhere: the shadow map at half the resolution, just as soft */
+  function lightShadows() {
+    if (key.shadow.mapSize.x <= 2048) return
+    key.shadow.mapSize.set(2048, 2048)
+    key.shadow.radius = 5
+    key.shadow.map?.dispose()
+    key.shadow.map = null
+  }
+
+  return { lightShadows, frameView, resize, setDetail, renderer, scene, camera, key, table, seal, sealWax, sealInlay, wax, silver, stamp, planet, spin, rose, halo, ring, moon, bouquet, wrap, assemble }
 }

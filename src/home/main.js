@@ -55,12 +55,22 @@ try {
 /* ------------------------------------------------------------------ boot */
 const stage = $('.stage'), loader = createLoader($('.veil'))
 loader.to(0.25)
-const [ground, W] = await Promise.all([
-  (async () => createGround($('#ground')))(), // async, so a failure lands in the catch below
-  createWorld($('#scene'), (k) => loader.to(0.25 + k * 0.4)),
-  document.fonts.load('700 40px "Unbounded Variable"', 'CosmicMöhürı'),
-  document.fonts.load('500 20px "Onest Variable"', 'Bakıə'),
-]).catch((e) => {
+/** Without a graphics card the browser draws 3D on the processor: far too slow, so do not even download the models. */
+function checkCard() {
+  const gl = document.createElement('canvas').getContext('webgl'), info = gl?.getExtension('WEBGL_debug_renderer_info')
+  const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : ''
+  gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  if (/swiftshader|llvmpipe|basic render/i.test(name) && !still && !query.has('force')) throw new Error('No graphics card, showing the still page')
+}
+const [ground, W] = await (async () => {
+  checkCard()
+  return Promise.all([
+    createGround($('#ground')),
+    createWorld($('#scene'), (k) => loader.to(0.25 + k * 0.4)),
+    document.fonts.load('700 40px "Unbounded Variable"', 'CosmicMöhürı'),
+    document.fonts.load('500 20px "Onest Variable"', 'Bakıə'),
+  ])
+})().catch((e) => {
   goStill() // no WebGL: a still page with every link in place
   throw e
 })
@@ -72,9 +82,11 @@ function goStill() {
   loader.fade()
 }
 
-/* Full sharpness always, except while things move on a card that cannot keep up: then a smaller part of
-   the same canvas is drawn and stretched. Nothing is reallocated, so switching costs nothing. */
-const detail = { now: 1, moving: 1, rest: 0 }
+/* The canvas has more pixels than the screen shows, so edges and highlights are finer than one pixel. A card that cannot
+   keep up drops that surplus, and while things move a little more: a smaller part of the same canvas is drawn and
+   stretched. Nothing is reallocated, so switching costs nothing. The models themselves never change. */
+const native = Math.min(devicePixelRatio || 1, 2), RATIO = Math.max(native, 1.5)
+const detail = { now: 1, moving: 1, still: 1, screen: native / RATIO, least: (0.6 * native) / RATIO, rest: 0 }
 function setDetail(k) {
   if (k === detail.now) return
   detail.now = k
@@ -90,9 +102,8 @@ function resize() {
   view = tall ? Math.max(5, 3.9 / aspect) : 5 // world units across the height
   ax = tall ? 1 : aspect / 1.6
   W.frameView(aspect, view)
-  const d = Math.min(devicePixelRatio || 1, 1.75)
-  ground.resize(vw, vh, Math.min(d, 1.5))
-  W.resize(vw, vh, d)
+  ground.resize(vw, vh, native)
+  W.resize(vw, vh, RATIO)
   ground.setDetail(detail.now)
   W.setDetail(detail.now)
   flow.max = Math.max(1, document.documentElement.scrollHeight - innerHeight)
@@ -274,6 +285,8 @@ function frame(t, dt = 1 / 60) {
   W.silver.opacity = S.inlay
   W.wax.opacity = S.wax
   W.wax.roughness = lerp(0.36, 0.16, S.blob)
+  W.wax.normalScale.setScalar(0.5 * (1 - S.blob)) // hot wax is smooth, dents come with the press
+  W.wax.clearcoatNormalScale.setScalar(0.35 * (1 - S.blob))
   W.stamp.visible = S.stamp < 6.9
   W.stamp.position.z = S.stamp * sc
   W.stamp.scale.setScalar(sc)
@@ -477,7 +490,7 @@ function watchPace(dt) {
   if (Math.abs(flow.v) > 0.5 || drag.on) detail.rest = 0
   else detail.rest += dt
   const moving = detail.rest < 0.12
-  setDetail(moving ? detail.moving : 1)
+  setDetail(moving ? detail.moving : detail.still)
   if (!moving || pace.done) return
   if (pace.dts.push(dt) < 40) return
   const mid = pace.dts.sort((a, b) => a - b)[24]
@@ -485,13 +498,21 @@ function watchPace(dt) {
   if (pace.before && mid > pace.before * 0.92) { detail.moving = pace.was; pace.done = true; return }
   pace.before = 0
   if (mid < 1 / 50) return
-  if (detail.moving <= 0.5) { pace.done = true; return }
+  if (detail.moving <= detail.least) { pace.done = true; return }
   pace.before = mid
   pace.was = detail.moving
-  detail.moving = Math.max(0.5, detail.moving * 0.8)
+  detail.moving = Math.max(detail.least, detail.moving * 0.8)
 }
 
-let last = 0, clock = 0
+let last = 0, clock = 0, seen = ''
+/** With system animations off nothing floats, so a page at rest does not need to be drawn again. */
+function changed() {
+  const near = Math.abs(mouse.tx - mouse.x) + Math.abs(mouse.ty - mouse.y) < 1e-3
+  const now = [flow.t, near ? 0 : clock, drag.a.toFixed(4), live.wave, live.wipe, intro.k, intro.pop, detail.now, shade, vw, vh].join()
+  if (now === seen) return false
+  seen = now
+  return true
+}
 function loop(now) {
   requestAnimationFrame(loop)
   const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05) // after a stall carry on from here instead of jumping
@@ -499,8 +520,8 @@ function loop(now) {
   clock += dt
   follow(dt)
   tl.time(flow.t)
-  frame(clock, dt)
   watchPace(dt)
+  if (!calm || changed()) frame(clock, dt)
 }
 
 /* ------------------------------------------------------------------ start */
@@ -521,13 +542,16 @@ async function warmUp() {
   const scenes = [0.01, 18, 40, 56, 73, 84.5, END]
   for (const [i, t] of scenes.entries()) {
     cost(t)
+    if (!i && !query.has('force') && Math.min(cost(t), cost(t)) > 250) return false // no graphics card at all: do not make anyone wait
     loader.to(0.7 + ((i + 1) / scenes.length) * 0.3)
     await breathe()
   }
   const best = (t) => Math.min(cost(t), cost(t - 0.1), cost(t - 0.2))
   const ms = Math.max(best(56), best(END))
-  detail.moving = clamp(Math.sqrt(9 / ms), 0.5, 1)
+  detail.moving = clamp(Math.sqrt(9 / ms), detail.least, 1)
   if (detail.moving > 0.9) detail.moving = 1
+  if (ms > 14) detail.still = detail.screen // the screen's own sharpness, without the surplus
+  if (ms > 14) W.lightShadows()
   intro.k = 0
   tl.time(0)
   frame(0)
