@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { reveal, useRearrange } from '../anim'
 import { useT } from '../i18n'
 import { fmt, uid, useStore, waLink } from '../store'
 import { Trash, Whatsapp } from '../components/Icons'
+import { LogoMark } from '../components/Logo'
+import { Dropdown, Roll, Title } from '../components/Motion'
 import { ProductImage } from '../components/ProductImage'
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -27,7 +30,7 @@ export function Cart() {
     note: '',
     payment: 'cash' as 'cash' | 'card',
   })
-  const [error, setError] = useState('')
+  const [error, setError] = useState({ text: '', n: 0 })
   const [done, setDone] = useState(false)
 
   const lines = cart
@@ -36,17 +39,19 @@ export function Cart() {
   const subtotal = lines.reduce((s, l) => s + l.p.price * l.qty, 0)
   const delivery = subtotal >= settings.freeDeliveryFrom ? 0 : settings.deliveryFee
   const total = subtotal + delivery
+  const list = useRef<HTMLDivElement>(null)
+  useRearrange(list, `${lines.map((l) => l.id).join()} ${delivery > 0}`)
 
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }))
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.name.trim() || !form.phone.trim() || !form.address.trim()) {
-      setError(t.cart.required)
+      setError((e) => ({ text: t.cart.required, n: e.n + 1 }))
       return
     }
-    setError('')
+    setError({ text: '', n: 0 })
     const order = {
       id: uid(),
       createdAt: Date.now(),
@@ -75,16 +80,19 @@ export function Cart() {
     window.open(waLink(settings.whatsapp, text), '_blank', 'noopener')
     clearCart()
     setDone(true)
+    scrollTo(0, 0) // the page gets much shorter, the thank-you is at its top
   }
 
   if (done)
     return (
       <section className="section page-top">
         <div className="container empty big-empty">
-          <div className="big-404 grad-text">✦</div>
-          <h1 className="h2">{t.cart.sent}</h1>
-          <p>{t.cart.sentText}</p>
-          <Link to="/catalog" className="btn btn-primary">
+          <div className="stamped">
+            <LogoMark size={148} />
+          </div>
+          <h1 className="h2" ref={reveal}>{t.cart.sent}</h1>
+          <p ref={reveal}>{t.cart.sentText}</p>
+          <Link to="/catalog" viewTransition ref={reveal} className="btn btn-primary">
             {t.nav.catalog}
           </Link>
         </div>
@@ -95,9 +103,9 @@ export function Cart() {
     return (
       <section className="section page-top">
         <div className="container empty big-empty">
-          <h1 className="h2">{t.cart.empty}</h1>
-          <p>{t.cart.emptyText}</p>
-          <Link to="/catalog" className="btn btn-primary">
+          <h1 className="h2" ref={reveal}>{t.cart.empty}</h1>
+          <p ref={reveal}>{t.cart.emptyText}</p>
+          <Link to="/catalog" viewTransition ref={reveal} className="btn btn-primary">
             {t.nav.catalog}
           </Link>
         </div>
@@ -107,16 +115,16 @@ export function Cart() {
   return (
     <section className="section page-top">
       <div className="container">
-        <h1 className="h1">{t.cart.title}</h1>
+        <Title text={t.cart.title} />
         <div className="cart-layout">
-          <div className="cart-list">
+          <div className="cart-list" ref={list}>
             {lines.map((l) => (
-              <div className="cart-item" key={l.id}>
-                <Link to={`/product/${l.id}`} className="cart-thumb">
+              <div className="cart-item" key={l.id} ref={reveal}>
+                <Link to={`/product/${l.id}`} viewTransition className="cart-thumb">
                   <ProductImage p={l.p} />
                 </Link>
                 <div className="cart-info">
-                  <Link to={`/product/${l.id}`} className="card-title">
+                  <Link to={`/product/${l.id}`} viewTransition className="card-title">
                     {l.p.name[lang]}
                   </Link>
                   <span className="muted small">{l.p.composition[lang]}</span>
@@ -124,24 +132,26 @@ export function Cart() {
                     <button onClick={() => setQty(l.id, l.qty - 1)} aria-label="−">
                       −
                     </button>
-                    <span>{l.qty}</span>
+                    <Roll value={l.qty} />
                     <button onClick={() => setQty(l.id, l.qty + 1)} aria-label="+">
                       +
                     </button>
                   </div>
                 </div>
                 <div className="cart-right">
-                  <strong>{fmt(l.p.price * l.qty)}</strong>
+                  <strong>
+                    <Roll value={l.p.price * l.qty}>{fmt(l.p.price * l.qty)}</Roll>
+                  </strong>
                   <button className="icon-btn" onClick={() => removeFromCart(l.id)} aria-label={t.cart.remove}>
                     <Trash width={18} height={18} />
                   </button>
                 </div>
               </div>
             ))}
-            <div className="summary">
+            <div className="summary" ref={reveal}>
               <div>
                 <span>{t.cart.subtotal}</span>
-                <span>{fmt(subtotal)}</span>
+                <Roll value={subtotal}>{fmt(subtotal)}</Roll>
               </div>
               <div>
                 <span>{t.cart.delivery}</span>
@@ -154,12 +164,12 @@ export function Cart() {
               )}
               <div className="summary-total">
                 <span>{t.cart.total}</span>
-                <span>{fmt(total)}</span>
+                <Roll value={total}>{fmt(total)}</Roll>
               </div>
             </div>
           </div>
 
-          <form className="checkout-form panel" onSubmit={submit} noValidate>
+          <form className="checkout-form panel" ref={reveal} onSubmit={submit} noValidate>
             <h2 className="h3">{t.cart.form}</h2>
             <div className="row2">
               <label>
@@ -184,14 +194,10 @@ export function Cart() {
                 {t.cart.date}
                 <input type="date" value={form.date} min={today()} onChange={set('date')} />
               </label>
-              <label>
+              <div className="label">
                 {t.cart.time}
-                <select value={form.time} onChange={set('time')}>
-                  {slots.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </label>
+                <Dropdown wide label={t.cart.time} value={form.time} onChange={(time) => setForm((f) => ({ ...f, time }))} options={slots.map((s) => ({ id: s, label: s }))} />
+              </div>
             </div>
             <label>
               {t.cart.note}
@@ -206,7 +212,11 @@ export function Cart() {
                 </label>
               ))}
             </fieldset>
-            {error && <p className="form-error">{error}</p>}
+            {error.text && (
+              <p className="form-error" role="alert" key={error.n}>
+                {error.text}
+              </p>
+            )}
             <button className="btn btn-primary full" type="submit">
               <Whatsapp width={18} height={18} /> {t.cart.checkout} · {fmt(total)}
             </button>

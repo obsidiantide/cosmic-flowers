@@ -121,6 +121,7 @@ const az = {
     contact: 'Əlaqə',
     rights: 'Bütün hüquqlar qorunur.',
     motto: 'Başqa planetdən çiçəklər.',
+    motion: 'Animasiyalar',
   },
   notFound: {
     title: 'Bu orbit boşdur',
@@ -288,6 +289,7 @@ const ru: Dict = {
     contact: 'Контакты',
     rights: 'Все права защищены.',
     motto: 'Flowers from another planet.',
+    motion: 'Анимации',
   },
   notFound: {
     title: 'Эта орбита пуста',
@@ -453,6 +455,7 @@ const en: Dict = {
     contact: 'Contact',
     rights: 'All rights reserved.',
     motto: 'Flowers from another planet.',
+    motion: 'Animations',
   },
   notFound: {
     title: 'This orbit is empty',

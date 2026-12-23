@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { reveal } from '../anim'
 import { useT } from '../i18n'
 import { uid, useStore, waLink } from '../store'
+import { Title } from '../components/Motion'
 import { Clock, Insta, Mail, Phone, Pin, Whatsapp } from '../components/Icons'
 
 export function Contact() {
@@ -24,52 +26,52 @@ export function Contact() {
     <section className="section page-top">
       <div className="container contact">
         <div>
-          <p className="kicker">{t.contact.kicker}</p>
-          <h1 className="h1">{t.contact.title}</h1>
-          <p className="lead">{t.contact.text}</p>
+          <p className="kicker" ref={reveal}>{t.contact.kicker}</p>
+          <Title text={t.contact.title} />
+          <p className="lead" ref={reveal}>{t.contact.text}</p>
           <ul className="contact-list">
-            <li>
+            <li ref={reveal}>
               <Phone />
               <div>
                 <span className="muted small">{t.contact.phoneLabel}</span>
-                <a href={`tel:${settings.phone.replace(/\s/g, '')}`}>{settings.phone}</a>
+                <a className="draw" href={`tel:${settings.phone.replace(/\s/g, '')}`}>{settings.phone}</a>
               </div>
             </li>
-            <li>
+            <li ref={reveal}>
               <Whatsapp />
               <div>
                 <span className="muted small">WhatsApp</span>
-                <a href={`https://wa.me/${settings.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">
+                <a className="draw" href={`https://wa.me/${settings.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">
                   {settings.whatsapp.replace(/^\+?(\d{3})(\d{2})(\d{3})(\d{2})(\d{2})$/, '+$1 $2 $3 $4 $5')}
                 </a>
               </div>
             </li>
-            <li>
+            <li ref={reveal}>
               <Insta />
               <div>
                 <span className="muted small">Instagram</span>
-                <a href={`https://instagram.com/${settings.instagram}`} target="_blank" rel="noreferrer">
+                <a className="draw" href={`https://instagram.com/${settings.instagram}`} target="_blank" rel="noreferrer">
                   @{settings.instagram}
                 </a>
               </div>
             </li>
             {settings.email && (
-            <li>
+            <li ref={reveal}>
               <Mail />
               <div>
                 <span className="muted small">E-poçt</span>
-                <a href={`mailto:${settings.email}`}>{settings.email}</a>
+                <a className="draw" href={`mailto:${settings.email}`}>{settings.email}</a>
               </div>
             </li>
             )}
-            <li>
+            <li ref={reveal}>
               <Pin />
               <div>
                 <span className="muted small">{t.contact.address}</span>
                 <span>{settings.address}</span>
               </div>
             </li>
-            <li>
+            <li ref={reveal}>
               <Clock />
               <div>
                 <span className="muted small">{t.contact.hours}</span>
@@ -78,7 +80,7 @@ export function Contact() {
             </li>
           </ul>
         </div>
-        <form className="panel checkout-form" onSubmit={submit}>
+        <form className="panel checkout-form" ref={reveal} onSubmit={submit}>
           <label>
             {t.contact.name}
             <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />

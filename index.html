@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- inline: the browser decides about the page transition before the stylesheet arrives -->
+    <style>@view-transition { navigation: auto; }</style>
     <title>Cosmic · Bakıda çiçək butiki</title>
     <meta name="description" content="Cosmic, Bakıda çiçək butiki. Buketlərin Bakı üzrə çatdırılması hər gün 10:00 – 00:00." />
     <meta name="theme-color" content="#d5d7db" />
@@ -15,6 +17,7 @@
     <link rel="preload" href="/src/home/tex/wax.avif" as="fetch" crossorigin />
     <link rel="preload" href="/src/home/tex/paper.avif" as="fetch" crossorigin />
     <link rel="stylesheet" href="/src/home/style.css" />
+    <script type="speculationrules">{ "prerender": [{ "where": { "href_matches": ["/catalog", "/bouquets", "/about", "/contact", "/cart"] }, "eagerness": "moderate" }] }</script>
   </head>
   <body>
     <div class="track">
@@ -40,7 +43,10 @@
         <div class="copy">
           <div class="c c1">
             <p>Bakıda çiçək butiki. Burada güllərin öz&nbsp;orbiti&nbsp;var.</p>
-            <a class="btn" href="/catalog">Kataloqa bax</a>
+            <div class="row">
+              <a class="btn" href="/catalog">Kataloqa bax</a>
+              <button class="btn line wake" type="button" hidden>Animasiyaları aç</button>
+            </div>
           </div>
           <div class="c c2">
             <p>Mum hələ istidir. Qalır nişanı&nbsp;basmaq.</p>
@@ -65,24 +71,24 @@
             </div>
           </div>
           <address class="c c6b">
-            <a href="tel:+994702220709">+994 70 222 07 09</a>
-            <a href="https://instagram.com/cosmic.baku" target="_blank" rel="noreferrer">@cosmic.baku</a>
+            <a class="draw" href="tel:+994702220709">+994 70 222 07 09</a>
+            <a class="draw" href="https://instagram.com/cosmic.baku" target="_blank" rel="noreferrer">@cosmic.baku</a>
             <span>Ağ Şəhər, Xəqani Rüstəmov 8</span>
             <span>Hər gün 10:00 – 00:00</span>
           </address>
         </div>
 
         <header class="bar">
-          <a class="home" href="#s1">Cosmic</a>
+          <a class="home draw" href="#s1">Cosmic</a>
           <nav class="orbit" aria-label="Bölmələr">
             <svg viewBox="0 0 220 44" aria-hidden="true"><ellipse cx="110" cy="22" rx="106" ry="17" /><circle class="moon" r="6" /></svg>
           </nav>
           <nav class="menu" aria-label="Menyu">
-            <a href="/catalog">Kataloq</a>
-            <a href="/bouquets">Buketlər</a>
-            <a href="/about">Haqqımızda</a>
-            <a href="/contact">Əlaqə</a>
-            <a href="/cart">Səbət<b class="cart-n"></b></a>
+            <a class="draw" href="/catalog">Kataloq</a>
+            <a class="draw" href="/bouquets">Buketlər</a>
+            <a class="draw" href="/about">Haqqımızda</a>
+            <a class="draw" href="/contact">Əlaqə</a>
+            <a class="draw" href="/cart">Səbət<b class="cart-n"></b></a>
           </nav>
         </header>
         <div class="veil">

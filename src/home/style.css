@@ -1,5 +1,6 @@
 @import '@fontsource-variable/unbounded';
 @import '@fontsource-variable/onest';
+@import '../motion.css';
 
 /* 1rem = 10px at the 1512px design width, so the whole composition scales as one piece */
 :root {
@@ -75,15 +76,18 @@ canvas, .words, .scene, .copy, .marks, .veil { position: absolute; inset: 0; wid
 .row { display: flex; gap: 1.2rem; }
 .c6b { left: 54rem; bottom: 6rem; width: auto; font-style: normal; display: grid; gap: .5rem; }
 .c6b a { font-weight: 600; }
-.c6b a:hover, .home:hover { opacity: .65; }
+.c6b a { justify-self: start; }
 
-.btn { display: inline-flex; align-items: center; height: 6.4rem; padding: 0 3.2rem; margin-top: 2.6rem; border-radius: 3.2rem; background: var(--ink); color: var(--on, #fff); font-weight: 600; transition: transform .35s cubic-bezier(.2, .9, .2, 1.3); }
+.btn { display: inline-flex; align-items: center; height: 6.4rem; padding: 0 3.2rem; margin-top: 2.6rem; border-radius: 3.2rem; background: var(--ink); color: var(--on, #fff); font-weight: 600; }
 .btn.line { background: none; color: var(--ink); box-shadow: inset 0 0 0 .2rem; }
-.btn:hover { transform: scale(1.04); }
-.btn:active { transform: scale(.97); }
+.c1 .row { align-items: flex-end; }
+.btn[hidden] { display: none; }
+.btn { white-space: nowrap; }
+button.btn { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .swatches { display: flex; gap: 1.4rem; margin-top: 2.8rem; }
-.swatches button { width: 6.4rem; height: 6.4rem; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .4s cubic-bezier(.2, .9, .2, 1.4); }
-.swatches button:hover { transform: scale(1.1) rotate(12deg); }
+.swatches button { width: 6.4rem; height: 6.4rem; padding: 0; border: 0; background: none; cursor: pointer; transition: scale var(--mid) var(--spring), rotate var(--mid) var(--spring); }
+.swatches button:hover { scale: calc(1 + .1 * var(--move)); rotate: calc(12deg * var(--move)); }
+.swatches button:active { scale: calc(1 - .06 * var(--move)); transition-duration: .1s; }
 .swatches svg { width: 100%; height: 100%; overflow: visible; }
 .swatches path { stroke: var(--ink); stroke-width: .03; paint-order: stroke; transition: stroke-width .25s; }
 .swatches [aria-checked='true'] path { stroke-width: .3; }
@@ -94,7 +98,7 @@ canvas, .words, .scene, .copy, .marks, .veil { position: absolute; inset: 0; wid
 .home { font: 700 2.2rem/1 'Unbounded Variable', sans-serif; letter-spacing: -.04em; justify-self: start; }
 .menu { justify-self: end; display: flex; gap: 2.8rem; font-weight: 600; font-size: max(1.8rem, 13px); }
 .menu a { padding: 1rem 0; }
-.menu a:hover { opacity: .65; }
+.menu a.draw { background-position-y: calc(100% - .7rem); }
 .cart-n:not(:empty) { margin-left: .6rem; padding: .1rem .8rem; border-radius: 2rem; background: var(--ink); color: var(--on, #fff); font-size: .8em; }
 .orbit { position: relative; width: 22rem; height: 4.4rem; }
 .orbit svg { will-change: transform; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }

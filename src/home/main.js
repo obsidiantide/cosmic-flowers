@@ -1,3 +1,4 @@
+import { getMotion, setMotion, systemCalm } from '../motion.ts'
 import { gsap } from 'gsap'
 import { SplitText } from 'gsap/SplitText'
 import { CustomEase } from 'gsap/CustomEase'
@@ -14,13 +15,18 @@ const $ = (s) => document.querySelector(s)
 const $$ = (s) => [...document.querySelectorAll(s)]
 const query = new URLSearchParams(location.search)
 const still = query.has('still') // used by the frame-by-frame check
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches // no idle floating; scrolling stays smooth either way
+const calm = getMotion() === 'calm' // no idle floating; scrolling stays smooth either way
 const lerp = (a, b, t) => a + (b - a) * t
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
 const mix3 = (a, b, t) => a.map((v, i) => lerp(v, b[i], t))
 const css = (c) => `rgb(${c.map((v) => Math.round(v * 255)).join(' ')})`
 history.scrollRestoration = 'manual'
+if (systemCalm() && calm) { // the system asked for less motion: offer the full version instead of deciding for the visitor
+  const b = $('.wake')
+  b.hidden = false
+  b.onclick = () => { setMotion('full'); location.reload() }
+}
 
 /* ------------------------------------------------------------------ data */
 const END = 97
@@ -472,15 +478,24 @@ function setShade(i, e) {
 setShade(0)
 
 /* ------------------------------------------------------------------ scroll → animation */
-const PULL = 7.5
+/* How hard the animation is pulled. A wheel moves in separate clicks, so it gets a longer glide in which the clicks
+   overlap even when they come half a second apart; fingers and trackpads already move smoothly and stay closer. */
+const pull = { now: 7.5, to: 7.5, last: 0 }
+addEventListener('wheel', (e) => {
+  const click = e.deltaMode || (Math.abs(e.deltaY) >= 50 && e.timeStamp - pull.last > 30)
+  pull.last = e.timeStamp
+  pull.to = click ? 4.2 : 7.5
+}, { passive: true })
+addEventListener('touchstart', () => { pull.to = 7.5 }, { passive: true })
 /** The scrollbar only says where to go. The animation gets there on a critically damped spring, solved exactly,
     so wheel ticks melt into one movement and 60 Hz and 144 Hz screens show the same motion. */
 function follow(dt) {
+  const p = (pull.now += (pull.to - pull.now) * (1 - Math.exp(-3 * dt)))
   const goal = flow.glide ? flow.glide.t : clamp(scrollY / flow.max) * END
   const d = clamp(flow.t - goal, -9, 9), far = flow.t - d // far flings play through fast instead of skipping frames
-  const c = flow.v + PULL * d, e = Math.exp(-PULL * dt)
+  const c = flow.v + p * d, e = Math.exp(-p * dt)
   flow.t = far + (d + c * dt) * e
-  flow.v = (flow.v - PULL * c * dt) * e
+  flow.v = (flow.v - p * c * dt) * e
   if (Math.abs(flow.t - goal) < 2e-4 && Math.abs(flow.v) < 2e-3) { flow.t = goal; flow.v = 0 }
 }
 
