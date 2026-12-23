@@ -10,7 +10,7 @@ export function showMeter(renderer, detail, calm) {
     if (last) { n++; worst = Math.max(worst, t - last) }
     last = t
     if (t - since < 500) return
-    box.textContent = `${Math.round((n * 1000) / (t - since))} fps, longest frame ${worst.toFixed(0)} ms\ndetail in motion ${Math.round(detail.moving * 100)}%, system animations ${calm ? 'off' : 'on'}\n${card}`
+    box.textContent = `${Math.round((n * 1000) / (t - since))} fps, longest frame ${worst.toFixed(0)} ms\nsharpness in motion ${Math.round((detail.moving / detail.screen) * 100)}% of the screen, system animations ${calm ? 'off' : 'on'}\n${card}`
     since = t
     n = worst = 0
   })
