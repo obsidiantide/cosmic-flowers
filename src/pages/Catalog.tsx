@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { collections, priceRanges } from '../data/products'
 import { useT } from '../i18n'
 import { useStore } from '../store'
 import { ProductCard } from '../components/ProductCard'
 import { Search } from '../components/Icons'
+import { Choice, Dropdown, Roll, Title } from '../components/Motion'
+import { reveal, useRearrange } from '../anim'
 
 type Sort = 'popular' | 'low' | 'high' | 'newest'
 
@@ -21,7 +23,7 @@ export function Catalog({ readyOnly = false }: { readyOnly?: boolean }) {
     const next = new URLSearchParams(params)
     if (v === empty) next.delete(k)
     else next.set(k, v)
-    setParams(next, { replace: true })
+    setParams(next, { replace: true, preventScrollReset: true })
   }
 
   const list = useMemo(() => {
@@ -46,6 +48,9 @@ export function Catalog({ readyOnly = false }: { readyOnly?: boolean }) {
     return out.sort(by[sort])
   }, [products, q, coll, price, sort, lang, readyOnly])
 
+  const grid = useRef<HTMLDivElement>(null)
+  useRearrange(grid, list.map((p) => p.id).join())
+
   const priceLabel = (id: string) => {
     const r = priceRanges.find((x) => x.id === id)!
     if (r.min === 0) return `< ${r.max + 1} ₼`
@@ -56,78 +61,60 @@ export function Catalog({ readyOnly = false }: { readyOnly?: boolean }) {
   return (
     <section className="section page-top">
       <div className="container">
-        <p className="kicker">{readyOnly ? t.bouquets.kicker : t.catalog.kicker}</p>
-        <h1 className="h1">{readyOnly ? t.bouquets.title : t.catalog.title}</h1>
-        {readyOnly && <p className="lead narrow">{t.bouquets.text}</p>}
+        <p className="kicker" ref={reveal}>{readyOnly ? t.bouquets.kicker : t.catalog.kicker}</p>
+        <Title text={readyOnly ? t.bouquets.title : t.catalog.title} />
+        {readyOnly && <p className="lead narrow" ref={reveal}>{t.bouquets.text}</p>}
 
         <div className="catalog-layout">
-          <aside className="filters">
+          <aside className="filters" ref={reveal}>
             <label className="search">
               <Search width={18} height={18} />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.catalog.search} />
             </label>
             <div className="filter-group">
               <p className="filter-title">{t.catalog.collection}</p>
-              <div className="filter-list">
-                <button className={coll === 'all' ? 'is-active' : ''} onClick={() => setParam('collection', 'all', 'all')}>
-                  {t.catalog.all}
-                </button>
-                {collections.map((c) => (
-                  <button
-                    key={c.id}
-                    className={coll === c.id ? 'is-active' : ''}
-                    onClick={() => setParam('collection', c.id, 'all')}
-                  >
-                    {c.name[lang]}
-                  </button>
-                ))}
-              </div>
+              <Choice
+                value={coll}
+                onChange={(id) => setParam('collection', id, 'all')}
+                options={[{ id: 'all', label: t.catalog.all }, ...collections.map((c) => ({ id: c.id, label: c.name[lang] }))]}
+              />
             </div>
             <div className="filter-group">
               <p className="filter-title">{t.catalog.price}</p>
-              <div className="filter-list">
-                <button className={price === 'any' ? 'is-active' : ''} onClick={() => setParam('price', 'any', 'any')}>
-                  {t.catalog.anyPrice}
-                </button>
-                {priceRanges.map((r) => (
-                  <button key={r.id} className={price === r.id ? 'is-active' : ''} onClick={() => setParam('price', r.id, 'any')}>
-                    {priceLabel(r.id)}
-                  </button>
-                ))}
-              </div>
+              <Choice
+                value={price}
+                onChange={(id) => setParam('price', id, 'any')}
+                options={[{ id: 'any', label: t.catalog.anyPrice }, ...priceRanges.map((r) => ({ id: r.id, label: priceLabel(r.id) }))]}
+              />
             </div>
           </aside>
 
           <div>
-            <div className="catalog-top">
+            <div className="catalog-top" ref={reveal}>
               <span className="muted">
-                {list.length} {t.catalog.found}
+                <Roll value={list.length} /> {t.catalog.found}
               </span>
-              <label className="select">
-                <span className="sr-only">{t.catalog.sort}</span>
-                <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-                  <option value="popular">{t.catalog.popular}</option>
-                  <option value="newest">{t.catalog.newest}</option>
-                  <option value="low">{t.catalog.low}</option>
-                  <option value="high">{t.catalog.high}</option>
-                </select>
-              </label>
+              <Dropdown
+                label={t.catalog.sort}
+                value={sort}
+                onChange={(id) => setSort(id as Sort)}
+                options={(['popular', 'newest', 'low', 'high'] as const).map((id) => ({ id, label: t.catalog[id] }))}
+              />
             </div>
-            {list.length ? (
-              <div className="grid-products grid-3">
-                {list.map((p) => (
-                  <ProductCard key={p.id} p={p} />
-                ))}
-              </div>
-            ) : (
-              <div className="empty">
+            <div className="grid-products grid-3" ref={grid}>
+              {list.map((p) => (
+                <ProductCard key={p.id} p={p} />
+              ))}
+            </div>
+            {!list.length && (
+              <div className="empty" ref={reveal}>
                 <h3>{t.catalog.empty}</h3>
                 <p>{t.catalog.tryAgain}</p>
                 <button
                   className="btn btn-ghost"
                   onClick={() => {
                     setQ('')
-                    setParams(new URLSearchParams(), { replace: true })
+                    setParams(new URLSearchParams(), { replace: true, preventScrollReset: true })
                   }}
                 >
                   {t.catalog.reset}

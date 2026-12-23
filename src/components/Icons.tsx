@@ -51,14 +51,9 @@ export const Search = (p: P) => (
     <path d="m20 20-4-4" />
   </svg>
 )
-export const Menu = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M4 7h16M4 12h16M4 17h16" />
-  </svg>
-)
-export const Close = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M6 6l12 12M18 6 6 18" />
+export const Check = (p: P) => (
+  <svg {...base(p)} strokeWidth={2.4}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" pathLength={1} />
   </svg>
 )
 export const Truck = (p: P) => (

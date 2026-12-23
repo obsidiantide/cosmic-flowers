@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flyToCart, reveal } from '../anim'
 import { Link, useParams } from 'react-router-dom'
 import { collections } from '../data/products'
 import { useT } from '../i18n'
 import { fmt, useStore, waLink } from '../store'
-import { Back, Bag, Heart, Truck, Whatsapp } from '../components/Icons'
+import { Back, Bag, Check, Heart, Truck, Whatsapp } from '../components/Icons'
+import { Roll, Title } from '../components/Motion'
 import { ProductCard } from '../components/ProductCard'
 import { ProductImage } from '../components/ProductImage'
 import { toast } from '../components/Toast'
@@ -18,6 +20,8 @@ export function ProductPage() {
   const toggleFavorite = useStore((s) => s.toggleFavorite)
   const addToCart = useStore((s) => s.addToCart)
   const [qty, setQty] = useState(1)
+  const [added, setAdded] = useState(0)
+  const media = useRef<HTMLDivElement>(null)
 
   const p = products.find((x) => x.id === id)
   if (!p) return <NotFound />
@@ -30,11 +34,11 @@ export function ProductPage() {
   return (
     <section className="section page-top">
       <div className="container">
-        <Link to="/catalog" className="link-back">
+        <Link to="/catalog" viewTransition className="link-back">
           <Back width={18} height={18} /> {t.product.back}
         </Link>
         <div className="product">
-          <div className="product-media">
+          <div className="product-media" ref={media} data-tilt style={{ viewTransitionName: `media-${p.id}` }}>
             <ProductImage p={p} />
             <div className="card-badges">
               {p.badge && <span className={`chip chip-${p.badge}`}>{t.badge[p.badge]}</span>}
@@ -43,27 +47,27 @@ export function ProductPage() {
           </div>
           <div className="product-info">
             {coll && (
-              <Link to={`/catalog?collection=${coll.id}`} className="kicker">
+              <Link to={`/catalog?collection=${coll.id}`} viewTransition className="kicker" ref={reveal}>
                 {coll.name[lang]}
               </Link>
             )}
-            <h1 className="h1">{p.name[lang]}</h1>
-            <p className="product-price">
+            <Title text={p.name[lang]} />
+            <p className="product-price" ref={reveal}>
               {fmt(p.price)}
               {p.oldPrice && <s>{fmt(p.oldPrice)}</s>}
             </p>
-            <p className="lead">{p.desc[lang]}</p>
+            <p className="lead" ref={reveal}>{p.desc[lang]}</p>
 
             <dl className="specs">
-              <div>
+              <div ref={reveal}>
                 <dt>{t.product.composition}</dt>
                 <dd>{p.composition[lang]}</dd>
               </div>
-              <div>
+              <div ref={reveal}>
                 <dt>{t.product.size}</dt>
                 <dd>{p.size}</dd>
               </div>
-              <div>
+              <div ref={reveal}>
                 <dt>
                   <Truck width={16} height={16} /> {t.product.delivery}
                 </dt>
@@ -71,24 +75,30 @@ export function ProductPage() {
               </div>
             </dl>
 
-            <div className="buy-row">
+            <div className="buy-row" ref={reveal}>
               <div className="qty">
                 <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="−">
                   −
                 </button>
-                <span>{qty}</span>
+                <Roll value={qty} />
                 <button onClick={() => setQty((q) => q + 1)} aria-label="+">
                   +
                 </button>
               </div>
               <button
-                className="btn btn-primary grow"
+                className={`btn btn-primary grow ${added ? 'is-done' : ''}`}
                 onClick={() => {
                   addToCart(p.id, qty)
+                  flyToCart(media.current)
+                  setAdded((n) => n + 1)
                   toast(t.product.added)
                 }}
               >
-                <Bag width={18} height={18} /> {t.product.add}
+                <span className="add-icons" key={added} onAnimationEnd={(e) => e.target === e.currentTarget && setAdded(0)}>
+                  <Bag width={18} height={18} />
+                  <Check width={18} height={18} />
+                </span>
+                {t.product.add}
               </button>
               <button
                 className={`icon-btn big ${fav ? 'is-on' : ''}`}
@@ -99,13 +109,13 @@ export function ProductPage() {
                 <Heart filled={fav} />
               </button>
             </div>
-            <a className="btn btn-wa" href={waLink(settings.whatsapp, waText)} target="_blank" rel="noreferrer">
+            <a className="btn btn-wa" ref={reveal} href={waLink(settings.whatsapp, waText)} target="_blank" rel="noreferrer">
               <Whatsapp width={18} height={18} /> {t.product.whatsapp}
             </a>
           </div>
         </div>
 
-        <h2 className="h2 similar-title">{t.product.similar}</h2>
+        <h2 className="h2 similar-title" ref={reveal}>{t.product.similar}</h2>
         <div className="grid-products">
           {[...similar, ...more].map((x) => (
             <ProductCard key={x.id} p={x} />

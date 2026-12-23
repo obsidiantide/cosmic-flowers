@@ -152,6 +152,7 @@ function BouquetArtInner({ id, palette, kind = 'bouquet', className }: Props) {
   const ribbon = shade(colors[0], -0.1)
   const glow = colors[1] ?? colors[0]
   const gid = `g-${id}`
+  const phase = { '--at': `${(-9 * (0.05 + r() * 0.4)).toFixed(2)}s` } as React.CSSProperties
 
   return (
     <svg viewBox="0 0 400 500" className={className} role="img" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
@@ -166,8 +167,14 @@ function BouquetArtInner({ id, palette, kind = 'bouquet', className }: Props) {
       {stars.map((s, i) => (
         <circle key={i} cx={s.x} cy={s.y} r={s.r} fill="currentColor" opacity={s.o * 0.6} />
       ))}
-      <ellipse cx="200" cy="220" rx="185" ry="48" fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="1.5" transform="rotate(-14 200 220)" />
-      <circle cx="350" cy="150" r="9" fill={colors[0]} opacity="0.85" />
+      <g transform="translate(200 220) rotate(-14)">
+        <ellipse rx="185" ry="48" fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="1.5" />
+        {/* two sine movements a quarter apart make an orbit */}
+        <g className="moon-x" style={phase}>
+          <circle className="moon-y" style={phase} r="9" fill={colors[0]} opacity="0.85" />
+        </g>
+      </g>
+      <g className="sway">
 
       {isBox ? (
         <g>
@@ -203,6 +210,7 @@ function BouquetArtInner({ id, palette, kind = 'bouquet', className }: Props) {
           <circle cx="200" cy="320" r="9" fill={shade(ribbon, -0.08)} />
         </g>
       )}
+      </g>
     </svg>
   )
 }
