@@ -57,7 +57,7 @@ export function Contact() {
             <li>
               <Mail />
               <div>
-                <span className="muted small">Email</span>
+                <span className="muted small">E-poçt</span>
                 <a href={`mailto:${settings.email}`}>{settings.email}</a>
               </div>
             </li>
