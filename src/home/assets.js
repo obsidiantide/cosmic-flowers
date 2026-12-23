@@ -37,6 +37,7 @@ export async function loadAssets(onLoad) {
     return t
   }
   async function geometry() {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- three.js, not a React hook
     MeshoptDecoder.useWorkers(2)
     const stream = (await grab(models)).pipeThrough(new DecompressionStream('gzip'))
     const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await new Response(stream).arrayBuffer(), '')
